@@ -33,6 +33,11 @@ body.in #bar{display:none}
 .strip:focus-visible{outline:none}
 .strip:focus-visible .name b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .pic{position:absolute;inset:0 0 var(--band);overflow:hidden;background:var(--g)}
+/* The still is a square. Entered before its piece is running, it goes on past its
+   own edges as a blur of itself, so the screen is never half empty. */
+.strip.open .pic::before{content:"";position:absolute;inset:-90px;background:var(--still) center/cover;filter:blur(36px)}
+.strip.open .pic:has(canvas.on)::before{visibility:hidden;transition:visibility 0s .8s}
+body.in .strip.open img{-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
 .pic img,.pic canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block;max-width:none}
 .pic canvas{opacity:0;transition:opacity .7s}
 .pic canvas.on{opacity:1}
@@ -82,6 +87,7 @@ input[type=range]::-moz-range-thumb{width:8px;height:26px;background:var(--ink);
   .name{inset:0 auto 0 0;width:var(--label);height:auto;padding:0}
   .name b{left:16px;top:8px}
   body.in .strip.open .pic{inset:0}
+  body.in .strip.open img{-webkit-mask:linear-gradient(transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(transparent,#000 9%,#000 91%,transparent)}
   body.in .strip.open .name{inset:auto 0 0;height:var(--room);width:auto}
   #panel{padding:52px var(--pad) 0;grid-template-columns:1fr auto;gap:10px 16px;align-content:start}
   #about{grid-column:1/-1;font-size:14px;line-height:1.35}

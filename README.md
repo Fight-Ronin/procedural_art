@@ -49,10 +49,18 @@ shared library reusable and lets new pieces appear without a registry.
 | 002 | Vitreous | raymarched glass and spectral dispersion |
 | 003 | Coalesce | stateful Gray–Scott reaction-diffusion |
 | 004 | Silt | curl noise, Worley cells, and flow |
-| 005 | Scarp | lit SDF terrain and erosion |
+| 005 | Fold | a lit Mandelbox from the inside |
 | 006 | Vault | repetition and volumetric scattering |
 | 007 | Plate | 2D SDF linework on a quadtree |
 | 008 | Ember | emissive volume, HDR, and bloom |
+| 009 | Protostar | folded emissive volume |
+| 010 | Orbit | strange attractors, drawn as scattered points |
+| 011 | Mycelium | agents that follow their own trail (Physarum) |
+| 013 | Shoal | caustics from photons through a moving surface |
+| 014 | Frazil | anisotropic phase-field crystal growth |
+| 015 | Parhelion | ice-crystal halos, traced photon by photon |
+| 016 | Remnant | compressible gas dynamics: a supernova remnant |
+| 017 | Zenith | vortex sheets and a line integral: an aurora |
 
 ## Common commands
 
@@ -77,7 +85,7 @@ shared library reusable and lets new pieces appear without a registry.
 Create a numbered directory:
 
 ```text
-artwork/009-name/
+artwork/018-name/
   main.frag    # defines mainImage(out vec4, in vec2)
   meta.json    # identity, tags, poster, display, and optional video settings
   thumb.png    # generated gallery image

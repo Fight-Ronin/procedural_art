@@ -18,11 +18,33 @@ import { ParamStore, type Snapshot } from '../visualization/params/store.ts';
 import { bloomSetup, type Piece } from '../visualization/piece.ts';
 import { Clock } from '../visualization/time/clock.ts';
 
-/** Resolution and samples together: one ladder, climbed while frames are on time. */
-const LADDER = [
-  { scale: 0.25, spp: 1 }, { scale: 0.35, spp: 1 }, { scale: 0.5, spp: 1 }, { scale: 0.7, spp: 1 },
-  { scale: 1, spp: 1 }, { scale: 1, spp: 2 }, { scale: 1, spp: 4 },
+/**
+ * What one displayed frame is allowed to cost, cheapest first; climbed while
+ * frames are on time.
+ *
+ *   scale, spp  resolution and samples of the picture
+ *   quality     uQuality: the pieces' own switch for more steps per ray
+ *   pace        the part of a simulation step taken per frame at 60 Hz
+ *
+ * A device that cannot keep up gets a coarser picture, then a slower one, and
+ * never a choppy one: nothing here depends on the simulation keeping real time.
+ */
+interface Rung { scale: number; spp: number; quality: 0 | 1; pace: number }
+const TOP: Rung[] = [
+  { scale: 1, spp: 1, quality: 1, pace: 1 }, { scale: 1, spp: 2, quality: 1, pace: 1 }, { scale: 1, spp: 4, quality: 1, pace: 1 },
 ];
+const LADDER: Rung[] = [
+  { scale: 0.25, spp: 1, quality: 0, pace: 1 }, { scale: 0.35, spp: 1, quality: 0, pace: 1 },
+  { scale: 0.5, spp: 1, quality: 0, pace: 1 }, { scale: 0.7, spp: 1, quality: 0, pace: 1 },
+  { scale: 1, spp: 1, quality: 0, pace: 1 }, ...TOP,
+];
+/** For a chain whose step divides: there the simulation is the cost, not the picture. */
+const SIM_LADDER: Rung[] = [
+  { scale: 0.35, spp: 1, quality: 0, pace: 1 / 6 }, { scale: 0.7, spp: 1, quality: 0, pace: 1 / 6 },
+  { scale: 0.7, spp: 1, quality: 0, pace: 1 / 3 }, { scale: 0.7, spp: 1, quality: 0, pace: 1 / 2 },
+  { scale: 0.7, spp: 1, quality: 0, pace: 1 }, ...TOP,
+];
+const START = 3;
 const REFINE_TO = 256;
 const poster = (p: Piece | null) => (p?.meta as { poster?: { frame?: number; seed?: number } } | undefined)?.poster;
 
@@ -40,13 +62,19 @@ export class Player {
   scale = 1;
   end = Infinity;
   strata = 1;
+  fine = false;
 
   private r = new Renderer(this.canvas);
   private chain = new PassChain(this.r.gl);
   private bloom = new Bloom(this.r.gl, this.r.quadVao);
   private clock = new Clock(60);
-  private level = 3;
+  private ladder = LADDER;
+  private level = START;
   private ceiling = LADDER.length - 1;
+  /** Frames on time before a rung that failed is tried again; doubles each time it fails. */
+  private patience = 300;
+  /** Milliseconds since loading: the first frames are the compiler's, not the piece's. */
+  private age = 0;
   private slow = 0;
   private fast = 0;
   private carry = 0;
@@ -57,7 +85,6 @@ export class Player {
   constructor() {
     this.r.setResolve(resolveShader);
     this.bloom.setShader(bloomShader);
-    this.bloom.spp = 4;
   }
 
   get frame() { return this.clock.frame; }
@@ -101,7 +128,9 @@ export class Player {
     this.bloom.iterations = cfg.iterations;
     this.piece = piece;
     this.seed = poster(piece)?.seed ?? 0;
-    this.level = 3; this.ceiling = LADDER.length - 1;
+    this.ladder = this.chain.parts > 1 ? SIM_LADDER : LADDER;
+    this.level = START; this.ceiling = this.ladder.length - 1;
+    this.patience = 300; this.age = 0; this.slow = 0; this.fast = 0;
     this.view = { z: 1, x: 0, y: 0 };
     this.restart();
     return true;
@@ -123,24 +152,60 @@ export class Player {
       mouse: [0, 0, 0, 0] as [number, number, number, number] };
   }
 
+  private ready(): void {
+    if (this.chain.resize(...this.stage) || this.chain.needsInit) this.restart();
+  }
+
+  /** Whole steps. */
   advance(n: number): void {
     if (this.stateful) {
-      if (this.chain.resize(...this.stage) || this.chain.needsInit) this.restart();
-      n = Math.min(n, 3, this.end - this.step);
+      this.ready();
+      n = Math.min(n, this.end - this.step);
       for (let i = 0; i < n; i++) { this.chain.step(this.sim(), (u) => this.store.apply(u)); this.step++; }
     }
     if (n > 0) this.clock.advance(n);
+  }
+
+  /**
+   * The time that passed, as work. A stateless piece simply jumps to its new
+   * frame. A simulation is never asked for more than one 60 Hz frame's worth:
+   * making up for a late frame is what makes the next one later still.
+   */
+  private run(ms: number): void {
+    if (!this.stateful) {
+      this.carry += Math.min(ms, 100) * 0.06;
+      const n = Math.floor(this.carry);
+      this.carry -= n;
+      this.advance(n);
+      return;
+    }
+    this.ready();
+    const parts = this.chain.parts;
+    this.carry += Math.min(ms, 17.5) * 0.06 * parts * this.ladder[this.level].pace;
+    // In pairs where a step divides: the pieces that do split their axes, one
+    // substep each, and a picture is only taken between whole pairs.
+    let n = parts > 1 ? 2 * Math.floor(this.carry / 2) : Math.floor(this.carry);
+    this.carry -= n;
+    while (n > 0 && !this.finished) {
+      const before = this.chain.partial;
+      const done = this.chain.step(this.sim(), (u) => this.store.apply(u), n);
+      n -= parts > 1 ? (done ? parts : this.chain.partial) - before : 1;
+      if (done) { this.step++; this.clock.advance(1); }
+    }
   }
 
   load_(v: Snapshot): void { this.store.reset(); this.store.load(v); }
 
   /** Climb when frames are on time, drop when they are late, remember where it broke. */
   private govern(ms: number): void {
+    this.age += ms;
+    if (this.age < 600) return;
     if (ms > 27) { this.slow++; this.fast = 0; } else if (ms < 19) { this.fast++; this.slow = Math.max(0, this.slow - 1); }
     if (this.slow > (ms > 80 ? 2 : 8) && this.level > 0) {
       this.ceiling = Math.max(0, this.level - 1); this.level = ms > 80 ? Math.max(0, this.level - 2) : this.level - 1;
-      this.slow = 0; this.fast = 0;
+      this.slow = 0; this.fast = 0; this.patience = Math.min(this.patience * 2, 1e5);
     } else if (this.fast > 40 && this.level < this.ceiling) { this.level++; this.fast = 0; this.slow = 0; }
+    else if (this.fast > this.patience && this.ceiling < this.ladder.length - 1) this.ceiling++;
   }
 
   draw(ms: number, busy: boolean): void {
@@ -148,15 +213,12 @@ export class Player {
     const moving = this.playing && !this.finished;
     if (moving) {
       this.govern(ms);
-      this.carry += Math.min(ms, 100) * 0.06;
-      const n = Math.floor(this.carry);
-      this.carry -= n;
-      this.advance(n);
+      this.run(ms);
     } else if (this.stateful && this.chain.needsInit) this.restart();
 
     const dpr = Math.min(devicePixelRatio || 1, 2);
-    const still = !moving && !busy;
-    const s = dpr * (still ? 1 : LADDER[this.level].scale);
+    const still = !moving && !busy, rung = this.ladder[this.level];
+    const s = dpr * (still ? 1 : rung.scale);
     const w = Math.max(2, Math.round(this.crop[0] * s)), h = Math.max(2, Math.round(this.crop[1] * s));
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
     const { x, y } = this.view, z = this.view.z * this.scale;
@@ -166,10 +228,10 @@ export class Player {
     const p: RenderParams = defaultParams(w, h);
     p.fullRes = [W, H];
     p.tileOrigin = [even(W / 2 + x * s * z - w / 2), even(H / 2 + y * s * z - h / 2)];
-    p.time = this.clock.time; p.frame = this.clock.frame; p.seed = this.seed; p.quality = 1;
-    p.spp = this.strata * (still ? 1 : LADDER[this.level].spp);
+    p.time = this.clock.time; p.frame = this.clock.frame; p.seed = this.seed; p.quality = still || this.fine ? 1 : rung.quality;
+    p.spp = this.strata * (still ? 1 : rung.spp);
 
-    const sig = [w, h, W, p.tileOrigin, p.frame, this.seed, this.store.revision, p.spp].join();
+    const sig = [w, h, W, p.tileOrigin, p.frame, this.chain.partial, this.seed, this.store.revision, p.spp, p.quality].join();
     if (sig !== this.lastSig) { this.r.reset(); this.lastSig = sig; }
     else if (this.r.samples >= REFINE_TO) return;
 
@@ -185,7 +247,10 @@ export class Player {
     this.r.accumulate(p, apply);
     if (this.r.bloomStrength > 0) {
       this.bloom.resize(...this.stage);
-      const key = [this.piece.id, p.frame, this.seed, this.store.revision, this.stage].join();
+      // The halo is the whole picture drawn again, small. At one sample it is still
+      // blurred over thousands of them; at four it cost more than a coarse picture.
+      this.bloom.spp = still ? 4 : rung.scale < 1 ? 1 : 2;
+      const key = [this.piece.id, p.frame, this.chain.partial, this.seed, this.store.revision, this.stage, p.quality, this.bloom.spp].join();
       if (key !== this.bloomKey) {
         this.bloomKey = key;
         this.bloom.build((bw, bh, fbo, spp) => this.r.drawFrameInto(fbo, bw, bh, p, spp, apply),

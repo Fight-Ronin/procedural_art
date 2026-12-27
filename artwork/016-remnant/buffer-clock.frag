@@ -1,4 +1,4 @@
-// 016 — Remnant · time step, part 2 of 2
+// 016 — Remnant · time step, part 3 of 3
 //
 //   r  dt, the same for both sweeps of a step; 0 once the picture is finished
 //   g  time at the END of the current step

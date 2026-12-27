@@ -14,6 +14,7 @@
     "stateful"
   ],
   "passes": [
+    { "id": "cells", "shader": "buffer-cells.frag", "size": 256, "substeps": 12 },
     { "id": "speed", "shader": "buffer-speed.frag", "size": 32, "substeps": 12 },
     { "id": "clock", "shader": "buffer-clock.frag", "size": 1, "substeps": 12 },
     { "id": "flux", "shader": "buffer-flux.frag", "size": 1024, "substeps": 12 },

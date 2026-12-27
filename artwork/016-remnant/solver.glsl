@@ -36,6 +36,14 @@ ivec2 rnAxis() {
     return ((s + s / 2) & 1) == 0 ? ivec2(1, 0) : ivec2(0, 1);
 }
 
+/** The source texels [lo, hi) under texel `a` of this pass. Together the spans
+    cover the source, whichever grid is the finer. */
+void rnSpan(ivec2 a, ivec2 source, out ivec2 lo, out ivec2 hi) {
+    ivec2 n = ivec2(uFullRes);
+    lo = a * source / n;
+    hi = max(lo + 1, ((a + 1) * source + n - 1) / n);
+}
+
 /** Cell centre, origin at the middle of the frame, short side = 1. */
 vec2 rnPos(vec2 fragCoord) {
     return (fragCoord - 0.5 * uFullRes) / min(uFullRes.x, uFullRes.y);

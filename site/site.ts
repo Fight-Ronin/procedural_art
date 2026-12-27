@@ -33,6 +33,7 @@ const strips: Strip[] = Object.entries(METAS).filter(([, m]) => m.default.id in 
   img.src = STILLS[`./stills/${meta.id}.webp`] ?? ''; img.alt = ''; img.draggable = false;
   const room = ROOMS[meta.id];
   pic.style.setProperty('--g', room.ground);
+  pic.style.setProperty('--still', `url("${img.src}")`);
   pic.append(img); name.append(word); el.append(pic, name);
   return { id: meta.id, slug: meta.slug ?? dir.slice(4), dir, title: meta.title, meta, room, el, pic, img, name, word, em: [], w: 0, x: 0 };
 }).sort((a, b) => a.id.localeCompare(b.id));
@@ -191,6 +192,7 @@ function goLive(delay: number): void {
       if (!(await player!.load(piece, alive))) return;
       player!.end = strips[i].room.end ?? Infinity;
       player!.strata = strips[i].room.strata ?? 1;
+      player!.fine = strips[i].room.fine ?? false;
       player!.playing = !calm.matches;
       liveIndex = i;
       controls();
@@ -246,7 +248,8 @@ function tick(now: number): void {
       if (player.frame < need) player.advance(2);
       if (player.frame >= need) { shown = true; player.canvas.classList.add('on'); }
     }
-    player.draw(ms, now < busyUntil);
+    // Until then nobody sees the canvas, so the time goes to getting there.
+    if (shown) player.draw(ms, now < busyUntil);
     // A finished growth is held for a few seconds, then another one starts.
     if (player.finished && player.playing) { holdAt ||= now; if (now - holdAt > 6000 && player.view.z === 1) { holdAt = 0; another(); } }
     else holdAt = 0;

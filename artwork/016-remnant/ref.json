@@ -10,10 +10,10 @@
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "glVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
   "format": "RGBA32F",
-  "generated": "2026-12-27T02:17:30.221Z",
+  "generated": "2026-12-27T09:11:30.319Z",
   "sources": {
-    "basics": "99fd29b08bb904f6",
+    "basics": "08e758f629cb97f5",
     "build": "4d2bedc0d8d9305a",
-    "piece": "fa4f7d6cb1497fb8"
+    "piece": "76cddf9578604208"
   }
 }

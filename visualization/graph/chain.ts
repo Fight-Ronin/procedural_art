@@ -61,6 +61,8 @@ export class PassChain {
   private pendingInit = true;
   /** See PieceMeta.lockstep. */
   private lockstep = false;
+  /** Substeps of the current step already taken, when step() was given a budget. */
+  private at = 0;
   /** Sizes as meta.json declared them, so an override can be undone. */
   private declared = new Map<string, number>();
 
@@ -84,6 +86,7 @@ export class PassChain {
   setPasses(specs: PassSpec[], lockstep = false): void {
     this.dispose();
     this.lockstep = lockstep;
+    this.at = 0;
     this.declared = new Map(specs.map((spec) => [spec.id, spec.size]));
     this.passes = specs.map((spec) => {
       const points = spec.kind === 'points';
@@ -169,22 +172,46 @@ export class PassChain {
   seed(p: StepParams, applyParams?: (u: Uniforms) => void): void {
     for (const pass of this.passes) this.draw(pass, p, applyParams, 0, 1);
     this.pendingInit = false;
+    this.at = 0;
   }
 
-  /** Advance every pass by its substeps (preceded by an init step if pending). */
-  step(p: StepParams, applyParams?: (u: Uniforms) => void): void {
-    if (this.passes.length === 0) return;
+  /** Substeps in one step when they can be taken in parts, else 1. */
+  get parts(): number {
+    return this.lockstep ? Math.max(1, this.passes[0]?.substeps ?? 1) : 1;
+  }
+
+  /** How far into the current step a budgeted step() has got. */
+  get partial(): number {
+    return this.at;
+  }
+
+  /**
+   * Advance every pass by its substeps (preceded by an init step if pending).
+   *
+   * `budget` lets a live page spread one step of a lockstep chain over several
+   * displayed frames: at most that many substeps are taken, and the call returns
+   * false until the step is complete. Call it again with the SAME `p`. The
+   * substeps are the ones an undivided step takes, in the same order, so the
+   * state at the end of the step is the same bits.
+   */
+  step(p: StepParams, applyParams?: (u: Uniforms) => void, budget = Infinity): boolean {
+    if (this.passes.length === 0) return true;
     const init = this.pendingInit;
     if (this.lockstep) {
       // One substep of every pass, then the next. buildPiece has already
       // refused a lockstep chain whose passes disagree on the count.
-      if (init) for (const pass of this.passes) this.draw(pass, p, applyParams, 0, 1);
-      const n = Math.max(1, this.passes[0].substeps);
-      for (let s = 0; s < n; s++) {
-        for (const pass of this.passes) this.draw(pass, p, applyParams, s, 0);
+      if (init) {
+        for (const pass of this.passes) this.draw(pass, p, applyParams, 0, 1);
+        this.at = 0;
       }
       this.pendingInit = false;
-      return;
+      const n = this.parts, stop = Math.min(n, this.at + budget);
+      for (; this.at < stop; this.at++) {
+        for (const pass of this.passes) this.draw(pass, p, applyParams, this.at, 0);
+      }
+      if (this.at < n) return false;
+      this.at = 0;
+      return true;
     }
     for (const pass of this.passes) {
       if (init) this.draw(pass, p, applyParams, 0, 1);
@@ -194,6 +221,7 @@ export class PassChain {
       }
     }
     this.pendingInit = false;
+    return true;
   }
 
   private draw(
