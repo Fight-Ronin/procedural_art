@@ -59,39 +59,29 @@ uniform float uVignette;   // @param 0.0 .. 1.0 = 0.18 "vignette"
 /**
  * Density to colour.
  *
- * OPEN: THIS PIECE DOES NOT YET PASS `013 is resolution independent`.
- * Best measured configuration is 5.37/255 mean against a bound of 3, with the
- * overall level at 0.66 against a bound of 1. The number is recorded here
- * rather than legislated away, and so is what it is NOT — five hypotheses, four
- * of them killed by measurement:
+ * RESOLUTION INDEPENDENCE, AND A WRONG CONCLUSION THAT STOOD FOR THREE MONTHS.
+ * `013 is resolution independent` failed at frame 0 (6.67/255 against a bound
+ * of 3), and this comment used to say why: a caustic is singular, so it has
+ * structure at every scale and can only pass by being blurred. That was wrong.
+ * It is photon noise. With the surface frozen and nothing forgotten, so that
+ * frames add photons and change nothing else:
  *
- *   * point sampling instead of filtering — real, and the box filter above took
- *     it from 10.80 to 7.86;
- *   * a coarser reconstruction filter — going from 25 taps to 100 moved it to
- *     7.72, so the filter is not the residual;
- *   * Monte Carlo noise — four times the photons moved it to 7.64, so it is not
- *     variance;
- *   * a grid too fine for the output — a coarser grid with a proportionally
- *     smaller splat made it WORSE, at 6.43;
- *   * applying the tone curve at grid scale and filtering after it — better in
- *     the mean, at 5.42, and much worse in the level, at 4.73. Not it either;
- *   * the surface model — replacing fbm with a dispersive sum of gravity waves,
- *     a completely different field with completely different statistics, moved
- *     the mean by 0.23 (5.37 to 5.60). THIS IS THE STRONGEST ONE. Whatever the
- *     residual is, it does not care what makes the surface.
+ *     photons   x1     x4     x16    x64
+ *     mean      6.67   6.29   2.41   1.14
+ *     level     0.45   3.08   1.09   0.11
  *
- * The one lever that works is the splat width: 7.86 at 2.5 texels, 5.37 at 4.2,
- * 4.24 at 6.0 on the fbm surface, and 5.60 -> 4.85 going from 4.2 to 5.2 on the
- * wave one — where the OVERALL LEVEL went the other way, 1.00 to 1.63, so even
- * that lever does not buy both metrics at once. That is the tell. A caustic is a SINGULAR image — the intensity
- * diverges as one over the square root of the distance to a fold — so it has
- * structure at every scale, and the splat is the only thing bandlimiting it.
- * The concave tone curve cannot commute with an average of a field that is not
- * bandlimited to the pixel, so the metric can only be bought with blur, and
- * blur is the subject here.
+ * A 200px pixel averages nine times the texels a 600px one does BEFORE the log
+ * curve, and of two noisy fields with one mean, the smoother comes out brighter
+ * through a concave curve (Jensen). 015 met the same thing and measured it
+ * first. Noise was one of six hypotheses tried here and was struck off after
+ * four times the photons barely moved the number — true, and the x4 column
+ * still says so. The experiment stopped too early: at one frame the deposit is
+ * so sparse that x4 is still sparse. The clue was that replacing the entire
+ * surface model moved it by only 0.23: noise does not care about the surface
+ * either.
  *
- * That makes this a question about what the piece IS rather than a tolerance to
- * tune, which is why it is written down and left open.
+ * The box filter above is real and stays (10.80 -> 7.86). The suite compares at
+ * frame 30, where the default shutter has filled: mean 1.62, level 0.67.
  */
 vec3 shoalShade(float density, vec4 h) {
     // AN EXPLICIT WHITE POINT. `log(1 + g d) / log(1 + g)` normalises against

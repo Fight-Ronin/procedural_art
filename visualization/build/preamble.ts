@@ -49,6 +49,16 @@ uniform int uInit;
 uniform int uSubstep;
 uniform int uSubsteps;
 
+// Points drawn by THIS scatter pass per step (meta.json's count); 0 in every
+// other pass. A scatter pass that draws a picture can fold the count into a
+// brightness knob, which is what 010 and 013 do. One that computes an
+// ESTIMATOR cannot: a Monte Carlo estimate of a density per steradian is the
+// sum of the weights divided by the number of samples, and a piece that does
+// not know N either duplicates meta.json in a constant that drifts or ships a
+// picture whose brightness changes when the count is retuned. 015 is the first
+// such piece.
+uniform int uPointCount;
+
 // NOTE: the pa_fragColor output is declared by each EPILOGUE, not here. A point
 // pass compiles this same block as a VERTEX shader, where a fragment output is
 // a compile error, so everything above this line has to be stage-neutral.
@@ -304,6 +314,7 @@ void main() {
     if (uDisplayTonemap == 1)      lin = colTonemapAces(lin);
     else if (uDisplayTonemap == 2) lin = colTonemapReinhard(lin, 2.0);
     else if (uDisplayTonemap == 3) lin = colTonemapTanh(lin);
+    else if (uDisplayTonemap == 4) lin = colTonemapLuma(lin);
     // 0 leaves it alone. That is the right answer for a piece whose colours are
     // already display-referred — a flat graphic has no highlight to roll off,
     // and running a concave curve over its coverage blending is exactly the
@@ -506,4 +517,5 @@ export const VIZ_UNIFORMS = [
   'uInit',
   'uSubstep',
   'uSubsteps',
+  'uPointCount',
 ] as const;

@@ -1,0 +1,119 @@
+{
+  "id": "016",
+  "slug": "remnant",
+  "title": "Remnant",
+  "display": {
+    "exposure": 0.32,
+    "tonemap": "luma"
+  },
+  "date": "2026-12-26",
+  "tags": [
+    "gas-dynamics",
+    "shock",
+    "rayleigh-taylor",
+    "stateful"
+  ],
+  "passes": [
+    { "id": "speed", "shader": "buffer-speed.frag", "size": 32, "substeps": 12 },
+    { "id": "clock", "shader": "buffer-clock.frag", "size": 1, "substeps": 12 },
+    { "id": "flux", "shader": "buffer-flux.frag", "size": 1024, "substeps": 12 },
+    { "id": "tracer", "shader": "buffer-tracer.frag", "size": 1024, "substeps": 12 },
+    { "id": "gas", "shader": "buffer-gas.frag", "size": 1024, "substeps": 12 },
+    { "id": "mean", "shader": "buffer-mean.frag", "size": 256, "substeps": 12 },
+    { "id": "trend", "shader": "buffer-trend.frag", "size": 64, "substeps": 12 },
+    { "id": "light", "shader": "buffer-light.frag", "size": 64, "substeps": 12 },
+    { "id": "glow", "shader": "buffer-glow.frag", "size": 64, "substeps": 12 }
+  ],
+  "precision": "float32",
+  "lockstep": true,
+  "poster": {
+    "frame": 420,
+    "seed": 6
+  },
+  "video": {
+    "seconds": 8,
+    "fps": 60
+  },
+  "still": {
+    "width": 4000,
+    "height": 4000,
+    "spp": 4
+  },
+  "thumb": {
+    "draws": 2,
+    "spp": 4
+  },
+  "ref": {
+    "size": 96,
+    "draws": 1,
+    "spp": 2,
+    "frame": 4,
+    "seed": 0
+  },
+  "notes": "A supernova remnant: the ejected layers of a star driven into interstellar gas, by the compressible Euler equations on a 1024 grid (MUSCL-Hancock with the HLLC flux of Toro, Spruce and Speares, 1994).\n\nFour structures are in the picture at once. The blue rim is the forward shock in swept-up gas. The gold is ejecta, pulled into arms by the Rayleigh-Taylor instability of the surface between the two. The black pupil is ejecta the reverse shock has not reached yet. The point inside it is the neutron star.\n\nThe main parameter is uMass, the ejecta mass at fixed energy: it sets how the swept-up mass compares with the ejected mass, which is the remnant's age. Heavy ejecta leave a wide pupil and a thin ring; light ejecta have already been crossed by the reverse shock. The medium is the composition: cloud at every scale, a dense wall on one side that stops and lights the shock, a cavity on the other. A seed is a different cloud, so a different remnant.\n\nTime stops when the shock reaches the edge of the frame, so every setting ends at its own fullest moment.\n\nWhat is not physics: the colours are a palette by temperature and origin, not line emission; the star's position is chosen for the composition; the picture is a two-dimensional section, where a real remnant is a shell seen in projection.\n\nDesign and measurements: claude/016-remnant-design.md and claude/016-remnant-built.md in the project notes.",
+  "presets": [
+    {
+      "name": "young",
+      "values": {
+        "uMedium": 0.6,
+        "uShocks": 1,
+        "uStar": 1,
+        "uShell": "#37dbee",
+        "uHot": "#4262bc",
+        "uGold": "#ffbc68",
+        "uEmber": "#cd6c34",
+        "uHold": true,
+        "uMass": 40,
+        "uContrast": 1,
+        "uWall": 4.2,
+        "uCool": 1.2,
+        "uDisplayExposure": 0.32,
+        "uBloomStrength": 0,
+        "uBloomThreshold": 1,
+        "uDisplayTonemap": 4
+      }
+    },
+    {
+      "name": "calm",
+      "values": {
+        "uMedium": 0.6,
+        "uShocks": 1,
+        "uStar": 1,
+        "uShell": "#37dbee",
+        "uHot": "#4262bc",
+        "uGold": "#ffbc68",
+        "uEmber": "#cd6c34",
+        "uHold": true,
+        "uMass": 20,
+        "uContrast": 0.4,
+        "uWall": 2,
+        "uCool": 1.2,
+        "uDisplayExposure": 0.32,
+        "uBloomStrength": 0,
+        "uBloomThreshold": 1,
+        "uDisplayTonemap": 4
+      }
+    },
+    {
+      "name": "ember",
+      "values": {
+        "uMedium": 0.6,
+        "uShocks": 1,
+        "uStar": 1,
+        "uShell": "#5cb0ff",
+        "uHot": "#3b55ff",
+        "uGold": "#ffb080",
+        "uEmber": "#c03018",
+        "uHold": true,
+        "uMass": 12,
+        "uContrast": 1,
+        "uWall": 4.2,
+        "uCool": 1.2,
+        "uDisplayExposure": 0.32,
+        "uBloomStrength": 0,
+        "uBloomThreshold": 1,
+        "uDisplayTonemap": 4
+      }
+    }
+  ]
+}

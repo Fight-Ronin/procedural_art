@@ -61,6 +61,16 @@ interface PieceCheck {
    * time inside the fix for the second time.
    */
   workFrame: number;
+  /**
+   * The frame the resolution comparison renders at. 0 unless a piece says
+   * otherwise, and a piece says otherwise only for a measured reason: an
+   * accumulating estimator at frame 0 is one batch of photons, and its noise
+   * through a concave tonemap reads as a LEVEL difference between two pixel
+   * sizes (Jensen: a pixel that averages more texels before the tonemap comes
+   * out brighter). That bias is the display's, not a coupling, and it falls
+   * with the batch count. See 015.
+   */
+  resFrame?: number;
 }
 
 /**
@@ -88,50 +98,6 @@ const OVERRIDES: (Partial<PieceCheck> & { id: string })[] = [
     id: '008',
     small: 90, ratio: 3, spp: 2, compare: 30, tolerance: 7,
     poster: 320, posterDraws: 2, posterSpp: 2, posterFrame: 0,
-  },
-  {
-    // Every pixel integrates a geodesic — up to 192 Runge-Kutta steps, four
-    // metric evaluations each, before one colour is looked up — which makes it
-    // the most expensive piece here, roughly five times 008 per sample.
-    //
-    // `small` IS 120 RATHER THAN 90, AND THE REASON IS THE PIECE'S ONE REAL
-    // RESOLUTION DEPENDENCE. Its sky is a field of point sources, and a point
-    // source seen through a bounded display transform cannot be
-    // resolution-stable: a pixel that half-covers a star of radiance 1.5
-    // averages to 0.75 and is compressed gently, while at three times the size
-    // the same star fills a pixel, is compressed hard, and its neighbours are
-    // black. Reducing those two back to a common grid does not give the same
-    // number, and no amount of sampling makes it — measured, by tripling spp
-    // from 2 to 6: the per-cell difference fell 1.43 -> 1.12 (that part IS
-    // Monte Carlo) while the overall LEVEL rose 0.59 -> 0.90, converging onto
-    // the bias rather than away from it. The same experiment 006 ran, with the
-    // same conclusion in the opposite direction.
-    //
-    // Isolated before it was fixed, rather than assumed: with uMode 1 (flat
-    // classification colours, no sky at all) the same comparison gives a level
-    // of 0.10. The geodesics and the fractal winding at the critical angle are
-    // not the problem; the sky was.
-    //
-    // So it is fixed at the source. The piece's light now comes from an
-    // EXTENDED field — a ridged-noise nebula on the celestial sphere — with the
-    // point sources demoted to dim punctuation, which puts the level at
-    // 0.14/255 against the hard limit of 1.0. That constraint improved the
-    // picture as well as the number: bending a high-frequency star field just
-    // makes more high frequency and reads as noise, while a SMOOTH field folded
-    // by the map generates the fine structure itself, and the accordion of
-    // rings at the critical angle becomes the same nebula seen a dozen times.
-    //
-    // What is still open is print. A star cannot be both small and hot until
-    // its angular size follows the pixel footprint THROUGH the lensing map —
-    // and that magnification is the same number that makes an Einstein ring
-    // bright, so it is one quantity buying both. Next block; until then, no
-    // bloom, because nothing here is hot enough to have any (008's lesson).
-    //
-    // Per-cell mean measured at 1.31, so the tolerance is the repo default of 3
-    // rather than something chosen for this piece.
-    id: '012',
-    small: 120, ratio: 3, spp: 3, compare: 30, tolerance: 3,
-    poster: 240, posterDraws: 1, posterSpp: 2, posterFrame: 0,
   },
   {
     // posterFrame follows meta.json's poster.frame: 001's flow offsets are zero
@@ -229,6 +195,57 @@ const OVERRIDES: (Partial<PieceCheck> & { id: string })[] = [
     small: 120, ratio: 3, spp: 1, compare: 30, tolerance: 3,
     poster: 360, posterDraws: 1, posterSpp: 2, posterFrame: 20,
     simFrame: 160,
+  },
+  {
+    // Stateful: 3840 vortices reading each other and 700k splats, about half a
+    // second a step on SwiftShader, and every seek is paid in full. The first
+    // curls need some forty steps. The physics is in vortex.test.ts.
+    id: '017',
+    small: 120, ratio: 3, spp: 2, compare: 30, tolerance: 4,
+    poster: 360, posterDraws: 1, posterSpp: 2, posterFrame: 40,
+    simFrame: 40,
+  },
+  {
+    // Stateful in the accumulating sense: 262144 photons a frame, each walking
+    // a hexagonal prism, about 0.3 s a frame on SwiftShader. Nothing moves —
+    // the sun and the crystals hold still — so frame N is the same field with N
+    // times the photons, and "the simulation evolves" measures the Monte Carlo
+    // noise integrating away. The optics themselves are held in halo.test.ts.
+    //
+    // resFrame 15, MEASURED. At frame 0 the comparison failed on level, by
+    // 8.16/255 — the larger render darker everywhere in the sky and equal on
+    // the ground. Isolated before it was changed: with the cloud at zero optical
+    // depth (no halo light at all) the level difference is 0.00, so the sky is
+    // resolution-stable and the halo is not. Not a coupling either: at frame 3
+    // it is 4.14, at frame 15 0.75 — it falls with the photon count, as the
+    // noise does. A 120-px pixel box-filters about 22 halo texels before ACES
+    // and a 360-px pixel about 2.4, and of two noisy fields with one mean, the
+    // smoother comes out brighter through a concave curve (Jensen). The gap grew
+    // when block 2a made the halo brighter against the sky, which put more of it
+    // on the tonemap's shoulder.
+    id: '015',
+    small: 120, ratio: 3, spp: 1, compare: 30, tolerance: 3,
+    poster: 700, posterDraws: 1, posterSpp: 2, posterFrame: 30,
+    simFrame: 8, resFrame: 15,
+  },
+  {
+    // Stateful: twelve sweeps of a 1024 gas grid per frame, about 3 s a frame
+    // on SwiftShader, and every seek is paid in full. simFrame 12 is enough: the
+    // explosion's flash lights the whole medium and has faded by a third by
+    // then. The gas dynamics are held in gas.test.ts on small grids; here it is
+    // the image pass and the mechanism.
+    id: '016',
+    small: 120, ratio: 3, spp: 1, compare: 30, tolerance: 3,
+    poster: 360, posterDraws: 1, posterSpp: 2, posterFrame: 12,
+    simFrame: 12,
+  },
+  {
+    // resFrame 30, MEASURED, and the same cause as 015's: photon noise through a concave tone curve. mean / level were
+    // 6.67 / 0.45 at frame 0, 5.07 / 2.75 at 5, 2.41 / 1.16 at 15, 1.62 / 0.67
+    // at 30 and 1.36 / 0.53 at 60. The control that separates it from the
+    // moving surface being averaged is in 013's main.frag.
+    id: '013',
+    resFrame: 30,
   },
   {
     // Stateful. The simulation grid is fixed at 384 texels on the short side,
@@ -428,12 +445,12 @@ for (const c of ACTIVE) {
   // survived. Pixel arithmetic has no reason to be in the page: render there,
   // reduce here.
   const small = await h.page.evaluate(
-    ({ n, spp }: { n: number; spp: number }) => window.__pa.renderAt(n, n, 0, spp),
-    { n: c.small, spp: c.spp },
+    ({ n, spp, f }: { n: number; spp: number; f: number }) => window.__pa.renderAt(n, n, f, spp),
+    { n: c.small, spp: c.spp, f: c.resFrame ?? 0 },
   );
   const large = await h.page.evaluate(
-    ({ n, spp }: { n: number; spp: number }) => window.__pa.renderAt(n, n, 0, spp),
-    { n: c.small * c.ratio, spp: c.spp },
+    ({ n, spp, f }: { n: number; spp: number; f: number }) => window.__pa.renderAt(n, n, f, spp),
+    { n: c.small * c.ratio, spp: c.spp, f: c.resFrame ?? 0 },
   );
   const a = reduceLinear(small, c.small, c.compare);
   const b = reduceLinear(large, c.small * c.ratio, c.compare);
@@ -458,7 +475,8 @@ for (const c of ACTIVE) {
   // no amount of reduction hides it.
   const diff = { mean: sum / a.length, max, level: Math.abs(ma - mb) / a.length };
 
-  const detail = `${c.small}px vs ${c.small * c.ratio}px reduced to ${c.compare}px: ` +
+  const detail = `${c.small}px vs ${c.small * c.ratio}px reduced to ${c.compare}px` +
+    `${c.resFrame ? ` at frame ${c.resFrame}` : ''}: ` +
     `mean ${diff.mean.toFixed(2)}  max ${diff.max.toFixed(1)}  ` +
     `overall level differs by ${diff.level.toFixed(2)}/255`;
   check(`${c.id} is resolution independent (mean < ${c.tolerance}/255)`,

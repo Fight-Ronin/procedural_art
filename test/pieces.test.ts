@@ -233,6 +233,16 @@ check('lockstep with matching buffer passes is accepted',
              { id: 'b', shader: 'buffer-b.frag', substeps: 3 }],
   }, { ...FILES, 'buffer-a.frag': shader('buffer'), 'buffer-b.frag': shader('buffer') }).meta.lockstep === true);
 
+await throwsMessage('an unknown precision is refused',
+  () => buildPiece('004-lattice', {
+    ...META, precision: 'float16', passes: [{ id: 'a', shader: 'buffer-a.frag' }],
+  }, { ...FILES, 'buffer-a.frag': shader('buffer') }),
+  'expected "float32"');
+
+await throwsMessage('precision on a piece with no passes is refused',
+  () => buildPiece('004-lattice', { ...META, precision: 'float32' }, FILES),
+  'has no passes');
+
 await throwsMessage('two passes with the same id are refused',
   () => buildPiece('004-lattice',
     { ...META, passes: [{ id: 'a', shader: 'buffer-a.frag' },

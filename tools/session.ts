@@ -13,6 +13,9 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+/** How long a page may take to appear. See waitForHook. */
+const START_MS = 300000;
+
 export type { Tile } from '../visualization/render/tile.ts';
 export type { PaHook as Hook } from '../visualization/hook.ts';
 
@@ -70,9 +73,15 @@ export async function launch(port = 5199): Promise<Session> {
    */
   async function waitForHook(): Promise<void> {
     try {
-      await page.waitForFunction(() => typeof window.__pa !== 'undefined', null, {
-        timeout: 30000,
-      });
+      // Either the hook or the error overlay, whichever comes first. The limit
+      // is generous because the first frame of a heavy piece is drawn before
+      // the hook exists: 008 and 012 compile, and 016 steps a 1024 grid, for
+      // about a minute on SwiftShader. A build failure no longer waits for it.
+      await page.waitForFunction(
+        () => typeof window.__pa !== 'undefined' || document.querySelector('vite-error-overlay') !== null,
+        null, { timeout: START_MS },
+      );
+      if (await page.evaluate(() => typeof window.__pa === 'undefined')) throw new Error('build failed');
     } catch (e) {
       const overlay = await page
         .evaluate(() => {
@@ -96,14 +105,14 @@ export async function launch(port = 5199): Promise<Session> {
     consoleErrors,
     origin,
     async open(query: string) {
-      await page.goto(`${origin}/${query}`, { waitUntil: 'load' });
+      await page.goto(`${origin}/${query}`, { waitUntil: 'load', timeout: START_MS });
       await waitForHook();
       // The animation loop would resize the canvas and step simulations between
       // evaluate() calls; callers drive every draw themselves.
       await page.evaluate(() => window.__pa.stopLoop());
     },
     async openLive(query: string) {
-      await page.goto(`${origin}/${query}`, { waitUntil: 'load' });
+      await page.goto(`${origin}/${query}`, { waitUntil: 'load', timeout: START_MS });
       await waitForHook();
     },
     async close() {

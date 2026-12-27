@@ -1,0 +1,181 @@
+{
+  "id": "017",
+  "slug": "zenith",
+  "title": "Zenith",
+  "display": {
+    "exposure": 0,
+    "tonemap": "luma",
+    "bloom": {
+      "strength": 0.35,
+      "threshold": 0.5,
+      "size": 256,
+      "iterations": 5
+    }
+  },
+  "date": "2026-12-26",
+  "tags": [
+    "aurora",
+    "vortex-sheet",
+    "points",
+    "scatter",
+    "line-integral",
+    "stateful"
+  ],
+  "passes": [
+    {
+      "id": "arcs",
+      "shader": "buffer-arcs.frag",
+      "size": 62
+    },
+    {
+      "id": "light",
+      "shader": "points-light.vert",
+      "size": 1536,
+      "count": 655360
+    },
+    {
+      "id": "glow",
+      "shader": "points-glow.vert",
+      "size": 192,
+      "count": 40960
+    },
+    {
+      "id": "slow",
+      "shader": "buffer-slow.frag",
+      "size": 192
+    }
+  ],
+  "precision": "float32",
+  "poster": {
+    "frame": 215,
+    "seed": 0
+  },
+  "video": {
+    "seconds": 20,
+    "fps": 60
+  },
+  "still": {
+    "width": 3000,
+    "height": 3000,
+    "spp": 16
+  },
+  "thumb": {
+    "draws": 2,
+    "spp": 2
+  },
+  "ref": {
+    "size": 96,
+    "draws": 1,
+    "spp": 2,
+    "frame": 12,
+    "seed": 0
+  },
+  "notes": "An aurora from directly underneath. Every ray runs along the magnetic field, all parallel, and looking up the field they converge on one point: the auroral corona.\n\nThe arcs are vortex sheets by the blob method (Krasny 1986), 5 arcs of 768 vortices, each reading every other. They are drawn as splines through the vortices, so there is no velocity grid and no Poisson solve, and the curls stay sharp however far they are stretched. A pixel is one line integral through the resulting flat map, weighted by altitude; no volume is stored.\n\nThe first prototype carried the light on a 2D grid and was soft at every edge. Moving to curves is what made the hem a line.\n\nBy hand, not computed: the altitude profiles, the display colours, the rays, the red line's lag, how much light a stretched arc keeps (uFeed), and all speeds.",
+  "presets": [
+    {
+      "name": "curtain",
+      "values": {
+        "uFov": 2.3,
+        "uAim": [
+          0.06,
+          0.07
+        ],
+        "uTurn": 0.6,
+        "uEnergy": 1,
+        "uGain": 1,
+        "uRedGain": 1,
+        "uHem": 1,
+        "uGreen": "#14ff8c",
+        "uRed": "#ff2a55",
+        "uViolet": "#a64bff",
+        "uStars": 1,
+        "uSteps": 112,
+        "uShear": 0.95,
+        "uBlob": 0.045,
+        "uRays": 0.75,
+        "uShimmer": 3,
+        "uSkirt": 0.003,
+        "uFeed": 0.55,
+        "uStand": [
+          -0.03,
+          -0.045
+        ],
+        "uLag": 0.03,
+        "uDisplayExposure": 0,
+        "uBloomStrength": 0.35,
+        "uBloomThreshold": 0.5,
+        "uDisplayTonemap": 4
+      }
+    },
+    {
+      "name": "soft",
+      "values": {
+        "uFov": 2.3,
+        "uAim": [
+          0.06,
+          0.07
+        ],
+        "uTurn": 0.6,
+        "uEnergy": 0.4,
+        "uGain": 1,
+        "uRedGain": 1.3,
+        "uHem": 1,
+        "uGreen": "#14ff8c",
+        "uRed": "#ff2a55",
+        "uViolet": "#a64bff",
+        "uStars": 1,
+        "uSteps": 112,
+        "uShear": 0.95,
+        "uBlob": 0.045,
+        "uRays": 0.75,
+        "uShimmer": 3,
+        "uSkirt": 0.003,
+        "uFeed": 0.55,
+        "uStand": [
+          0.1,
+          0.16
+        ],
+        "uLag": 0.03,
+        "uDisplayExposure": 0,
+        "uBloomStrength": 0.35,
+        "uBloomThreshold": 0.5,
+        "uDisplayTonemap": 4
+      }
+    },
+    {
+      "name": "hard",
+      "values": {
+        "uFov": 2.3,
+        "uAim": [
+          0.06,
+          0.07
+        ],
+        "uTurn": 0.6,
+        "uEnergy": 2.2,
+        "uGain": 1,
+        "uRedGain": 1,
+        "uHem": 1,
+        "uGreen": "#14ff8c",
+        "uRed": "#ff2a55",
+        "uViolet": "#a64bff",
+        "uStars": 1,
+        "uSteps": 112,
+        "uShear": 0.95,
+        "uBlob": 0.045,
+        "uRays": 0.75,
+        "uShimmer": 3,
+        "uSkirt": 0.003,
+        "uFeed": 0.55,
+        "uStand": [
+          0.1,
+          0.16
+        ],
+        "uLag": 0.03,
+        "uDisplayExposure": 0,
+        "uBloomStrength": 0.35,
+        "uBloomThreshold": 0.5,
+        "uDisplayTonemap": 4
+      }
+    }
+  ]
+}

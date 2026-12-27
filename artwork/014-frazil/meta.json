@@ -27,6 +27,7 @@
       "substeps": 12
     }
   ],
+  "precision": "float32",
   "lockstep": true,
   "poster": {
     "frame": 560,

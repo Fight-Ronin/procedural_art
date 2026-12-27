@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Procedural Art</title>
+<meta name="claude:search" content="An interactive gallery of procedural artworks. The pieces stand side by side as thin vertical strips; opening one runs its shader live, and entering it fills the screen, where it can be zoomed, dragged and changed with a few controls. Black page, full-bleed pictures, one variable-width typeface.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./site.css">
+</head>
+<body>
+<main id="wall" aria-label="All pieces"><div id="run"><div id="film"></div></div></main>
+<footer id="foot">
+  <section id="panel" aria-label="Piece controls" hidden>
+    <p id="about"></p>
+    <div id="looks" role="group" aria-label="Looks"></div>
+    <div id="knobs"></div>
+    <div id="acts"><button id="hold">Hold still</button><button id="seed">Grow another</button></div>
+  </section>
+  <div id="base">
+    <h1><a href="#" id="home">Procedural Art</a></h1>
+    <p id="line"></p>
+    <div id="bar" aria-hidden="true"><i></i></div>
+    <nav>
+      <button id="prev" class="room">Previous</button>
+      <button id="next" class="room">Next</button>
+      <a id="source" href="https://github.com/Fight-Ronin/procedural_art">Source</a>
+      <button id="back" class="room">Close</button>
+    </nav>
+  </div>
+</footer>
+<script type="module" src="./site.ts"></script>
+</body>
+</html>

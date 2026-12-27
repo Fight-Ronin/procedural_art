@@ -34,6 +34,12 @@ export interface PassConfig {
    * to any other, both of which are refused by name in `buildPiece`.
    */
   count?: number;
+  /**
+   * Drawn only when the chain is seeded, never on a step: a field that is a
+   * function of the piece alone (015's terrain), recomputed only when the grid
+   * or the seed changes. A buffer pass only.
+   */
+  static?: boolean;
 }
 
 /**
@@ -43,7 +49,7 @@ export interface PassConfig {
  * into meta.json and the number is what the shader branches on, and the only
  * way those cannot drift is for exactly one table to exist.
  */
-export const PA_TONEMAP = ['none', 'aces', 'reinhard', 'tanh'] as const;
+export const PA_TONEMAP = ['none', 'aces', 'reinhard', 'tanh', 'luma'] as const;
 export type TonemapName = (typeof PA_TONEMAP)[number];
 
 export interface BloomConfig {
@@ -115,6 +121,16 @@ export interface PieceMeta {
    * computed once. Requires two or more buffer passes with equal substeps.
    */
   lockstep?: boolean;
+  /**
+   * "float32": the piece's state is wrong, not merely coarser, in half floats,
+   * so a device without 32-bit render targets is refused (gl/capability.ts).
+   *
+   * For state that holds large integers or sums many small increments. 014
+   * keeps step numbers, and half floats stop counting at 2048; 015 adds 32768
+   * increments of about 3e-5 into one texel, which stall at about 0.06. Leave
+   * it out for a piece that only loses smoothness.
+   */
+  precision?: 'float32';
 }
 
 export interface Piece {
@@ -175,7 +191,9 @@ function displayParams(where: string, d: DisplayConfig | undefined): ParamSpec[]
   return [
     {
       kind: 'float', name: 'uDisplayExposure', label: 'exposure',
-      min: -4, max: 4, step: 0.01, def: exposure,
+      // +-8: a piece in physical units can sit far from 1 — 015's sky is a
+      // hundredth of the solar irradiance per steradian, 4.4 stops up.
+      min: -8, max: 8, step: 0.01, def: exposure,
     },
     // Strength and threshold are parameters for the same reason exposure is:
     // they are found by dragging. Size and iterations are NOT — they change how
@@ -311,6 +329,9 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
           'substeps; put the substeps on the buffer pass that feeds it',
       );
     }
+    if (pc.static !== undefined && (typeof pc.static !== 'boolean' || (pc.static && points))) {
+      throw new Error(`${where}: pass "${pc.id}" "static" must be true or false, and only on a buffer pass`);
+    }
     return {
       id: pc.id,
       shader,
@@ -318,6 +339,7 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
       count: pc.count,
       size: pc.size ?? 512,
       substeps: pc.substeps ?? 1,
+      static: pc.static ?? false,
     };
   });
 
@@ -340,6 +362,15 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
             `(${passes.map((p) => `${p.id} ${p.substeps}`).join(', ')})`,
         );
       }
+    }
+  }
+
+  if (meta.precision !== undefined) {
+    if (meta.precision !== 'float32') {
+      throw new Error(`${where}: "precision" is ${JSON.stringify(meta.precision)}; expected "float32"`);
+    }
+    if (passes.length === 0) {
+      throw new Error(`${where}: "precision" is about simulation state, and this piece has no passes`);
     }
   }
 

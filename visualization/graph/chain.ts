@@ -22,6 +22,8 @@ export interface PassSpec {
   size: number;
   /** Simulation steps per displayed frame. */
   substeps: number;
+  /** Drawn only on seeding (see PassConfig.static in piece.ts). */
+  static?: boolean;
 }
 
 interface LivePass extends PassSpec {
@@ -186,6 +188,7 @@ export class PassChain {
     }
     for (const pass of this.passes) {
       if (init) this.draw(pass, p, applyParams, 0, 1);
+      if (pass.static) continue;
       for (let s = 0; s < Math.max(1, pass.substeps); s++) {
         this.draw(pass, p, applyParams, s, 0);
       }
@@ -223,6 +226,7 @@ export class PassChain {
     u.int('uInit', init);
     u.int('uSubstep', substep);
     u.int('uSubsteps', Math.max(1, pass.substeps));
+    u.int('uPointCount', pass.kind === 'points' ? Math.max(0, pass.count ?? 0) : 0);
     u.vec4('uMouse', p.mouse[0], p.mouse[1], p.mouse[2], p.mouse[3]);
     this.bind(u, pass.shader.buffers, 1, pass.id);
     if (applyParams) applyParams(u);

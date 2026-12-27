@@ -57,7 +57,7 @@ const SAMPLER_DECL =
 
 const RESERVED = new Set([
   'uFullRes', 'uTileOrigin', 'uTime', 'uFrame', 'uSeed', 'uSpp', 'uSampleBase', 'uQuality',
-  'uMouse', 'uAccumTex', 'uAccumEnable', 'uInit', 'uSubstep', 'uSubsteps',
+  'uMouse', 'uAccumTex', 'uAccumEnable', 'uInit', 'uSubstep', 'uSubsteps', 'uPointCount',
   // Owned by the resolve pass, declared from meta.json's `display` block.
   'uDisplayExposure', 'uDisplayTonemap', 'uBloomStrength', 'uBloomThreshold',
   'uBloomTex',

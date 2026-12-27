@@ -32,7 +32,8 @@
 // FLOAT32 STATE. Step counts and t_s are integers stored as floats; half floats
 // stop counting at 2048, about frame 170. The physics does not depend on that —
 // the melting-point schedule reads the step from paSample, an int — but the
-// afterglow does, and on a device with only RGBA16F targets it freezes there.
+// afterglow does. So meta.json declares "precision": "float32", and a device
+// with only RGBA16F targets is refused rather than shown a frozen glow.
 //
 // Constants are Kobayashi's, at the scale of the common reproductions of the
 // paper. delta and j live in the flux pass.

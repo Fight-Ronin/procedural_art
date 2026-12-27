@@ -37,6 +37,8 @@ including file, but there is rarely a reason to use them.
 | `smp` | sampling | `smpHalton23` |
 | `pde` | finite-difference stencils | `pdeLap9`, `pdeGrad9` |
 | `pf` | phase-field point terms | `pfEpsDir`, `pfDrive` |
+| `gas` | compressible flow | `gasHllc`, `gasFaces` |
+| `vtx` | vortex sheets | `vtxPeriodic` |
 
 Hash and noise names carry `<inputDims><outputDims>`: `hash21` takes a `vec2`
 and returns a `float`. A trailing `s` means the function takes an explicit seed.
@@ -101,8 +103,10 @@ accumulator, and the piece chooses them in `meta.json`:
 "display": { "exposure": 0.4, "tonemap": "aces" }
 ```
 
-`tonemap` is `aces`, `reinhard` or `none`; an unknown name is refused by name
-rather than silently defaulted. Values above 1 are meant to survive — that is
+`tonemap` is `aces`, `reinhard`, `tanh`, `luma` or `none`; an unknown name is
+refused by name rather than silently defaulted. `luma` rolls off luminance and
+keeps chromaticity, for a piece whose saturated highlights are the subject
+(015's halo); the per-channel curves turn those white. Exposure runs -8..8 stops. Values above 1 are meant to survive — that is
 what the float accumulator is for — and clamping inside `mainImage` throws away
 exactly the highlights the transform exists to roll off.
 
@@ -199,8 +203,8 @@ uniform int   uMode;     // @enum 0:soft 1:hard 2:ink "edge mode"
 ```
 
 The label is optional and defaults to the de-camel-cased uniform name. `uSeed`,
-`uSpp`, `uQuality`, `uTime`, `uFrame`, `uMouse`, `uFullRes` and `uTileOrigin` are
-viz built-ins and must not be redeclared.
+`uSpp`, `uQuality`, `uTime`, `uFrame`, `uMouse`, `uFullRes`, `uTileOrigin` and
+`uPointCount` are viz built-ins and must not be redeclared.
 
 **`@color` is sRGB; the uniform is linear.** viz converts on upload. Write the
 hex you would pick in a colour picker and use the uniform directly — never wrap
@@ -242,6 +246,14 @@ A stateful piece declares its passes in `meta.json`:
 - **`size` is texels on the short side, absolute.** Never a fraction of the
   display: the grid sets the pattern scale, so a window resize would otherwise
   change the artwork. The long side follows the aspect ratio.
+- **`"static": true`** draws a buffer pass only when the chain is seeded — for
+  a field that depends on the piece alone (015's terrain), so it is not
+  recomputed every step. It still re-seeds with the grid and the seed.
+- **`"precision": "float32"`**, on the piece, when half-float state would make
+  the picture wrong rather than coarser: step numbers (half floats stop counting
+  at 2048), or many small increments summed into one texel. A device without
+  32-bit targets is then refused with the reason on the page. Scatter passes
+  need nothing declared — `EXT_float_blend` is checked for every one of them.
 - **Bind buffers on the uniform**, the same way parameters are declared:
   `uniform sampler2D uState; // @buffer a "previous state"`. A pass reading
   itself sees its previous step; reading an earlier pass sees its current step.
@@ -254,6 +266,13 @@ A stateful piece declares its passes in `meta.json`:
 - **Parameters may be declared in any of a piece's shaders.** The store applies
   the union to every program and skips names a program does not have, so feed
   and kill live with the simulation and contrast lives with the display.
+- **A scatter pass that computes an estimator divides by `uPointCount`**, the
+  pass's `count` from meta.json, which viz sets on every scatter pass (and 0
+  everywhere else). A density per steradian is a sum of weights over N samples;
+  a piece that folds N into a brightness knob instead cannot be checked against
+  a closed form. 015 deposits `xsec / (N dOmega disc)` — the last factor the
+  splat's own integral — and test/halo.test.ts integrates it against Cauchy's
+  formula.
 
 **The simulation resets far less eagerly than the accumulator.** Changing feed
 mid-run and watching the pattern respond is the point; only a new seed, a

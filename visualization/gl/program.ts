@@ -14,7 +14,7 @@ export interface ShaderModule {
  * work. One triangle rather than two: no diagonal seam in the interpolators,
  * and one fewer thing to own.
  */
-const VERT = `#version 300 es
+export const VERT = `#version 300 es
 void main() {
     vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
     gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);

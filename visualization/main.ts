@@ -1,5 +1,6 @@
 import bloomShader from 'virtual:pa-bloom';
 import resolveShader from 'virtual:pa-resolve';
+import { deviceCaps, whyRefused } from './gl/capability.ts';
 import { ShaderCompileError } from './gl/program.ts';
 import { Bloom } from './gl/bloom.ts';
 import { Renderer, defaultParams } from './gl/renderer.ts';
@@ -105,6 +106,20 @@ const gui = new Gui(store, {
 });
 
 function load(next: Piece): void {
+  const refusal = whyRefused(
+    { passes: next.passes, precision: next.meta.precision },
+    deviceCaps(renderer.gl, renderer.format),
+  );
+  if (refusal) {
+    // The same overlay a compile error uses, so every headless tool that reads
+    // `error` stops on this too. The loop stops with it: there is no shader to
+    // draw, and a retry on the same device can only fail the same way.
+    looping = false;
+    overlay.hidden = false;
+    overlay.textContent = `${next.id} ${next.title} cannot run on this device\n\n${refusal}`;
+    console.error(overlay.textContent);
+    return;
+  }
   try {
     renderer.setShader(next.shader);
     chain.setPasses(next.passes, next.meta.lockstep === true);

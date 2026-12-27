@@ -59,7 +59,7 @@ const sources = new Map(glsl.map((f) => [f, code(readFileSync(f, 'utf8'))]));
       [/\btexture\s*\(|\btexelFetch\s*\(|\btextureSize\s*\(/, 'samples a texture'],
       // viz's own globals. basics/ receiving one as an argument is fine and
       // normal; reading the global is what makes the function impure.
-      [/\bu(?:Time|Frame|Seed|FullRes|TileOrigin|Spp|SampleBase|Quality|Mouse|Init|Substeps?|Accum\w*)\b/, 'reads a viz uniform'],
+      [/\bu(?:Time|Frame|Seed|FullRes|TileOrigin|Spp|SampleBase|Quality|Mouse|Init|Substeps?|PointCount|Accum\w*)\b/, 'reads a viz uniform'],
       [/\bpa(?:Sample|Pixel|Rand\w*|Strat|SeedRng|RngState|Wrap|Bilinear|Uv)\b/, 'reads a viz global'],
       [/\bartCoord\s*\(|\bpxSize\s*\(/, 'calls a viz helper'],
       [/\biTime\b|\biResolution\b|\biFrame\b|\biMouse\b/, 'uses a ShaderToy alias'],
@@ -129,6 +129,8 @@ const sources = new Map(glsl.map((f) => [f, code(readFileSync(f, 'utf8'))]));
     core: [], // the unprefixed base: sat, remap, rot2, quintic
     env: ['env'],
     field: ['flow'],
+    // gas: compressible flow, added with 016.
+    gas: ['gas'],
     hash: ['hash'],
     metric: ['mt'],
     noise: ['nz'],
@@ -141,6 +143,8 @@ const sources = new Map(glsl.map((f) => [f, code(readFileSync(f, 'utf8'))]));
     sdf: ['sd', 'op'],
     shade: ['sh'],
     volume: ['vol'],
+    // vortex: Lagrangian vortex sheets, added with 017.
+    vortex: ['vtx'],
   };
   const dirs = readdirSync(path.join(ROOT, 'basics')).sort();
   check('every basics/ directory has a declared name prefix',
