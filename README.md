@@ -4,6 +4,8 @@ A small WebGL2 system for building reproducible, fragment-shader-driven artwork.
 Each piece lives in its own directory; the shared runtime handles preview,
 parameters, progressive sampling, still export, and video.
 
+**See it live: <https://fight-ronin.github.io/procedural_art/>**
+
 ## Quick start
 
 ```bash
@@ -57,6 +59,8 @@ shared library reusable and lets new pieces appear without a registry.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | start the local gallery and viewer |
+| `npm run site` | open the public page locally |
+| `npm run site:build` | build it into `dist-site/`; every push to `main` does this and deploys it |
 | `npm run verify` | typecheck and run the full test suite |
 | `npm test -- render` | run one test suite |
 | `npm run render -- 001 --width 2000 --height 2500 --spp 4` | render a still |
