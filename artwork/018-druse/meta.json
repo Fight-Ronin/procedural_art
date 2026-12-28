@@ -1,0 +1,180 @@
+{
+  "id": "018",
+  "slug": "druse",
+  "title": "Druse",
+  "display": {
+    "exposure": 1.8,
+    "tonemap": "luma"
+  },
+  "date": "2026-12-27",
+  "tags": [
+    "crystal",
+    "caustics",
+    "spectral",
+    "points",
+    "scatter",
+    "stateful"
+  ],
+  "passes": [
+    {
+      "id": "crystals",
+      "shader": "buffer-crystals.frag",
+      "size": 40
+    },
+    {
+      "id": "photons",
+      "shader": "points-photons.vert",
+      "size": 1024,
+      "count": 262144
+    },
+    {
+      "id": "floor",
+      "shader": "buffer-floor.frag",
+      "size": 1024
+    },
+    {
+      "id": "mist",
+      "shader": "points-mist.vert",
+      "size": 300,
+      "count": 65536
+    },
+    {
+      "id": "air",
+      "shader": "buffer-air.frag",
+      "size": 300
+    }
+  ],
+  "precision": "float32",
+  "poster": {
+    "frame": 60,
+    "seed": 16
+  },
+  "still": {
+    "width": 3200,
+    "height": 3200,
+    "spp": 64
+  },
+  "thumb": {
+    "draws": 8,
+    "spp": 8
+  },
+  "ref": {
+    "size": 120,
+    "draws": 2,
+    "spp": 2,
+    "frame": 4,
+    "seed": 16
+  },
+  "video": {
+    "seconds": 14,
+    "fps": 60
+  },
+  "notes": "A crust of crystals growing off black stone, with one white beam through it. Every colour on the floor is where a photon landed.\n\nA crystal is twelve half-spaces, so growth is twelve distances increasing, each at its own rate, and any moment costs O(1). Intergrown crystals are one piece of glass. Photons are traced forward in a vertex shader (exact Fresnel, Snell, Cauchy's law) and left on the floor; the image pass goes backward from the eye through the same glass and reads them. The cost is O(photons x bounces x crystals) for the light and O(pixels x bounces x crystals) for the picture; growth itself is one 40 x 40 pass.\n\nThe seed picks the sort of druse first (tower, twins, fan, needles, by its remainder), then the details.\n\nBy hand, not computed: growth rates, positions and tilts (nothing solves for the solution they grow from), the slow ripple of the faces, the milkiness of the glass, the room the faces mirror, and the dispersion, which is about sixteen times that of quartz. The preset \"real quartz\" has the true one. There is no diffraction.\n\ntest/druse.test.ts holds the floor to a second tracer in double precision, and the bare beam to closed forms.",
+  "presets": [
+    {
+      "name": "still (grown, keeps every photon)",
+      "values": {
+        "uIor": 1.62,
+        "uSpread": 0.28,
+        "uRipple": 0.01,
+        "uStone": 1,
+        "uPolish": 0.04,
+        "uMist": 0.07,
+        "uRoom": 0.9,
+        "uMilk": 0.025,
+        "uLife": 0,
+        "uPace": 1,
+        "uCount": 34,
+        "uStout": 1,
+        "uLightAz": 19,
+        "uLightEl": 31,
+        "uBeam": 0.42,
+        "uSplat": 2.5,
+        "uMemory": 0.98,
+        "uDisplayExposure": 1.8,
+        "uBloomStrength": 0,
+        "uBloomThreshold": 1,
+        "uDisplayTonemap": 4
+      }
+    },
+    {
+      "name": "one crystal",
+      "values": {
+        "uIor": 1.62,
+        "uSpread": 0.28,
+        "uRipple": 0.01,
+        "uStone": 1,
+        "uPolish": 0.04,
+        "uMist": 0.07,
+        "uRoom": 0.9,
+        "uMilk": 0.025,
+        "uLife": 480,
+        "uPace": 1,
+        "uCount": 1,
+        "uStout": 1.5,
+        "uLightAz": 19,
+        "uLightEl": 31,
+        "uBeam": 0.34,
+        "uSplat": 2.5,
+        "uMemory": 0.8,
+        "uDisplayExposure": 1.8,
+        "uBloomStrength": 0,
+        "uBloomThreshold": 1,
+        "uDisplayTonemap": 4
+      }
+    },
+    {
+      "name": "real quartz",
+      "values": {
+        "uIor": 1.546,
+        "uSpread": 0.017,
+        "uRipple": 0.01,
+        "uStone": 1,
+        "uPolish": 0.04,
+        "uMist": 0.07,
+        "uRoom": 0.9,
+        "uMilk": 0.025,
+        "uLife": 480,
+        "uPace": 1,
+        "uCount": 34,
+        "uStout": 1,
+        "uLightAz": 19,
+        "uLightEl": 31,
+        "uBeam": 0.42,
+        "uSplat": 2.5,
+        "uMemory": 0.8,
+        "uDisplayExposure": 1.8,
+        "uBloomStrength": 0,
+        "uBloomThreshold": 1,
+        "uDisplayTonemap": 4
+      }
+    },
+    {
+      "name": "low lamp",
+      "values": {
+        "uIor": 1.62,
+        "uSpread": 0.28,
+        "uRipple": 0.01,
+        "uStone": 1,
+        "uPolish": 0.04,
+        "uMist": 0.07,
+        "uRoom": 0.9,
+        "uMilk": 0.025,
+        "uLife": 480,
+        "uPace": 1,
+        "uCount": 34,
+        "uStout": 1,
+        "uLightAz": -28,
+        "uLightEl": 15,
+        "uBeam": 0.36,
+        "uSplat": 2.5,
+        "uMemory": 0.8,
+        "uDisplayExposure": 1.8,
+        "uBloomStrength": 0,
+        "uBloomThreshold": 1,
+        "uDisplayTonemap": 4
+      }
+    }
+  ],
+  "preset": "still (grown, keeps every photon)"
+}

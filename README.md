@@ -61,6 +61,7 @@ shared library reusable and lets new pieces appear without a registry.
 | 015 | Parhelion | ice-crystal halos, traced photon by photon |
 | 016 | Remnant | compressible gas dynamics: a supernova remnant |
 | 017 | Zenith | vortex sheets and a line integral: an aurora |
+| 018 | Druse | photons through growing crystals, read back by the eye: refraction and dispersion |
 
 ## Common commands
 

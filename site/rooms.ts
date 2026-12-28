@@ -19,6 +19,10 @@ export interface Room {
   regrow?: boolean;
   /** Quality changes this picture, not only its noise, so it is never lowered. */
   fine?: boolean;
+  /** Growth ends at this step and the piece goes on collecting light (Player.develop). */
+  develop?: number;
+  /** Dragging the picture moves this lamp: uniform names of its azimuth and height, in degrees. */
+  lamp?: [string, string];
   /** Deepest zoom. A simulation has a grid, so it stops earlier. */
   deep?: number;
 }
@@ -55,4 +59,7 @@ export const ROOMS: Record<string, Room> = {
     about: 'A star explodes into uneven gas. The blue rim is the shock, the gold is the star, and the pupil is what the shock has not reached.' },
   '017': { ground: '#07060d', ink: '#a9f5cf', knobs: ['uEnergy|Electron energy', 'uShear', 'uRays'], fine: true, warm: 90, deep: 12,
     about: 'An aurora from directly underneath. Every ray follows the magnetic field, and they all meet overhead.' },
+  '018': { ground: '#050506', ink: '#e9ecf4', knobs: ['uSpread|Dispersion', 'uBeam|Beam', 'uRipple|Ripple'], warm: 3, deep: 12,
+    develop: 480, lamp: ['uLightAz', 'uLightEl'],
+    about: 'Crystals growing through one white beam. Every colour on the floor is where a photon landed after the glass had bent it.' },
 };

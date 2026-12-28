@@ -193,7 +193,11 @@ function goLive(delay: number): void {
       player!.end = strips[i].room.end ?? Infinity;
       player!.strata = strips[i].room.strata ?? 1;
       player!.fine = strips[i].room.fine ?? false;
-      player!.playing = !calm.matches;
+      player!.develop = strips[i].room.develop ?? 0;
+      player!.playing = !calm.matches; player!.grownAtOnce = calm.matches;
+      lampMoved = false;
+      // It starts from bare stone, not from the still, so a visit can open on a druse nobody has seen.
+      if (player!.develop) another();
       liveIndex = i;
       controls();
     } catch (e) { console.error(e); if (alive() && inside) line.textContent = 'This device cannot run this piece, so the still is shown.'; }
@@ -251,7 +255,8 @@ function tick(now: number): void {
     // Until then nobody sees the canvas, so the time goes to getting there.
     if (shown) player.draw(ms, now < busyUntil);
     // A finished growth is held for a few seconds, then another one starts.
-    if (player.finished && player.playing) { holdAt ||= now; if (now - holdAt > 6000 && player.view.z === 1) { holdAt = 0; another(); } }
+    // Not while somebody is working the lamp: then this one is theirs.
+    if (player.finished && player.playing && !lampMoved) { holdAt ||= now; if (now - holdAt > (s.room.develop ? 14000 : 6000) && player.view.z === 1) { holdAt = 0; another(); } }
     else holdAt = 0;
   }
   rest(now);
@@ -276,7 +281,21 @@ addEventListener('pointermove', (e) => {
   if (travel > 24) { travel = 0; stir(); }
 });
 
-function another(): void { if (player) { player.seed = Math.floor(Math.random() * 1e6); player.restart(); } }
+let lampMoved = false;
+/** Drag the lamp behind the picture: it follows the hand, `dx` and `dy` in stage pixels. */
+function drag(dx: number, dy: number): void {
+  const lamp = strips[open].room.lamp, st = player!.store;
+  if (!lamp) return;
+  const [az, el] = lamp.map((n) => st.specs.find((x) => x.name === n) as { min: number; max: number });
+  const turn = (st.get(lamp[0]) as number) + dx / stage[1] * 130, span = az.max - az.min;
+  st.set(lamp[0], az.min + (((turn - az.min) % span) + span) % span);
+  st.set(lamp[1], Math.min(el.max, Math.max(el.min, (st.get(lamp[1]) as number) - dy / stage[1] * 70)));
+  lampMoved = true;
+}
+
+function another(): void { lampMoved = false; if (player) { player.seed = nextSeed(player.seed); player.restart(); } }
+/** 018 grows one of four sorts, by the seed's remainder: never the same sort twice running. */
+const nextSeed = (old: number) => 4 * Math.floor(Math.random() * 25e4) + (old + 1 + Math.floor(Math.random() * 3)) % 4;
 
 /* ---------- inside a piece ---------- */
 
@@ -288,7 +307,7 @@ function say(): void {
   }
   if (!player) { line.textContent = ''; return; }
   const z = player.view.z;
-  if (z < 1.02) line.textContent = 'Scroll to go in';
+  if (z < 1.02) line.textContent = strips[open].room.lamp ? 'Drag to move the lamp. Scroll to go in' : 'Scroll to go in';
   else {
     const tall = stage[1] * Math.min(devicePixelRatio || 1, 2) * z;
     const unit = 10 ** Math.max(0, Math.floor(Math.log10(tall)) - 1);
@@ -339,7 +358,7 @@ function controls(): void {
   }
   sliders();
   $('seed').hidden = !pl.stateful;
-  $('seed').textContent = s.id === '014' ? 'Grow another' : s.id === '016' ? 'Another star' : 'Start again';
+  $('seed').textContent = s.id === '014' || s.id === '018' ? 'Grow another' : s.id === '016' ? 'Another star' : 'Start again';
   $('hold').textContent = pl.playing ? 'Hold still' : 'Let it run';
   say();
 }
@@ -410,6 +429,8 @@ wall.addEventListener('pointermove', (e) => {
     const other = [...fingers].find(([id]) => id !== e.pointerId)![1];
     const d = (p: [number, number]) => Math.hypot(p[0] - other[0], p[1] - other[1]);
     zoom(d(now) / Math.max(1, d(was)), (now[0] + other[0]) / 2, (now[1] + other[1]) / 2 - top());
+  } else if (player.view.z < 1.02 && strips[open].room.lamp && liveIndex === open) {
+    drag(now[0] - was[0], now[1] - was[1]); busy();
   } else {
     player.view.x -= (now[0] - was[0]) / player.view.z; player.view.y += (now[1] - was[1]) / player.view.z;
     clamp(); busy();

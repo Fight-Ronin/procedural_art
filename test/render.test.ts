@@ -229,6 +229,18 @@ const OVERRIDES: (Partial<PieceCheck> & { id: string })[] = [
     simFrame: 8, resFrame: 15,
   },
   {
+    // Stateful: 262144 photons a frame through up to 34 crystals, then 65536
+    // more for the air, one to four seconds a frame on SwiftShader. simFrame
+    // 110, measured: at 40 the crystals are stubs in a black frame, and "the
+    // simulation evolves" read 1.6 and "a parameter changes the image" 0.34 on a
+    // piece that works; there they read 5.5 and 2.27.
+    // Where the light goes is held in druse.test.ts.
+    id: '018',
+    small: 120, ratio: 3, spp: 2, compare: 30, tolerance: 4,
+    poster: 360, posterDraws: 1, posterSpp: 2, posterFrame: 110,
+    simFrame: 110,
+  },
+  {
     // Stateful: twelve sweeps of a 1024 gas grid per frame, about 3 s a frame
     // on SwiftShader, and every seek is paid in full. simFrame 12 is enough: the
     // explosion's flash lights the whole medium and has faded by a third by
