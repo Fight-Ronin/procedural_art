@@ -416,6 +416,9 @@ bar.addEventListener('pointerdown', (e) => {
 bar.addEventListener('pointermove', (e) => { if (grip !== null) { camGoal = null; cam = barTo(e.clientX); setScroll(cam); wake(); } });
 for (const t of ['pointerup', 'pointercancel'] as const) bar.addEventListener(t, () => { grip = null; });
 
+// A strip is a link, and the browser's own drag of a link cancels the pointer
+// after its first few pixels: the lamp took one step and the hand lost it.
+wall.addEventListener('dragstart', (e) => e.preventDefault());
 const fingers = new Map<number, [number, number]>();
 wall.addEventListener('pointerdown', (e) => {
   if (!inside) return;
