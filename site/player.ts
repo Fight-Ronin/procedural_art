@@ -123,6 +123,7 @@ export class Player {
     const mods: [ShaderModule, boolean][] = [[piece.shader, false],
       ...piece.passes.map((p) => [p.shader, p.kind === 'points'] as [ShaderModule, boolean])];
     const programs = mods.map(([m, pts]) => (pts ? make(m.code, POINT_FRAGMENT) : make(VERT, m.code)));
+    programs.push(...piece.meshes.map((m) => make(m.vert.code, m.frag.code)));
     while (alive() && programs.some((p) => !gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR))) {
       await new Promise((f) => setTimeout(f, 30));
     }
@@ -130,12 +131,13 @@ export class Player {
   }
 
   async load(piece: Piece, alive: () => boolean): Promise<boolean> {
-    const refusal = whyRefused({ passes: piece.passes, precision: piece.meta.precision },
+    const refusal = whyRefused({ passes: piece.passes, meshes: piece.meshes, precision: piece.meta.precision },
       deviceCaps(this.r.gl, this.r.format));
     if (refusal) throw new Error(refusal);
     await this.warmUp(piece, alive);
     if (!alive()) return false;
     this.r.setShader(piece.shader);
+    this.r.meshes.setMeshes(piece.meshes);
     this.chain.setPasses(piece.passes, piece.meta.lockstep === true);
     this.store = new ParamStore(piece.params);
     const cfg = bloomSetup(piece.meta.display);

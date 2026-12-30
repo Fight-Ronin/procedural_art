@@ -36,6 +36,18 @@ export function createPointProgram(
     mod);
 }
 
+/** A mesh pass owns both stages; the interpolants between them are the piece's own. */
+export function createMeshProgram(
+  gl: WebGL2RenderingContext,
+  vert: ShaderModule,
+  frag: ShaderModule,
+): WebGLProgram {
+  return link(gl,
+    compile(gl, gl.VERTEX_SHADER, vert.code, vert),
+    compile(gl, gl.FRAGMENT_SHADER, frag.code, frag),
+    frag);
+}
+
 export class ShaderCompileError extends Error {
   entry: string;
 

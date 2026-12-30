@@ -1,4 +1,5 @@
 import { PingPong, type FloatFormat } from './fbo.ts';
+import { MeshLayer } from './mesh.ts';
 import { createProgram, Uniforms, type ShaderModule } from './program.ts';
 
 export interface RenderParams {
@@ -62,6 +63,8 @@ export class Renderer {
     return this.vao;
   }
   private accum: PingPong;
+  /** Drawn before the image pass at the same size, and read by it as uMesh. */
+  readonly meshes: MeshLayer;
   private program: WebGLProgram | null = null;
   private uniforms: Uniforms | null = null;
   private resolveProgram: WebGLProgram | null = null;
@@ -82,6 +85,7 @@ export class Renderer {
     this.vao = gl.createVertexArray();
     this.accum = new PingPong(gl);
     this.format = this.accum.format;
+    this.meshes = new MeshLayer(gl, this.format);
   }
 
   /** How many samples are currently summed into the accumulator. */
@@ -131,6 +135,11 @@ export class Renderer {
     const { gl } = this;
     if (!this.program || !this.uniforms) return;
     this.accum.resize(p.viewport[0], p.viewport[1]);
+    // Once per run: the layer has no samples to add, so refining the picture
+    // does not redraw it. Whatever would change it also resets the run.
+    if (this.meshes.resize(p.viewport[0], p.viewport[1]) || this.accumulated === 0) {
+      this.meshes.draw(p, applyExtra);
+    }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.accum.write.fbo);
     gl.viewport(0, 0, p.viewport[0], p.viewport[1]);
@@ -153,6 +162,7 @@ export class Renderer {
     u.int('uAccumTex', 0);
     u.int('uAccumEnable', this.accumulated > 0 ? 1 : 0);
     if (applyExtra) applyExtra(u);
+    this.meshes.bind(u);
 
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -219,6 +229,7 @@ export class Renderer {
   ): void {
     const { gl } = this;
     if (!this.program || !this.uniforms) return;
+    this.meshes.draw({ ...p, fullRes: [w, h], tileOrigin: [0, 0], viewport: [w, h] }, applyExtra, true);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.viewport(0, 0, w, h);
     gl.useProgram(this.program);
@@ -237,6 +248,7 @@ export class Renderer {
     u.int('uAccumTex', 0);
     u.int('uAccumEnable', 0);
     if (applyExtra) applyExtra(u);
+    this.meshes.bind(u, true);
 
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);

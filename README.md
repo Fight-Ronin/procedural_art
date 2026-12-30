@@ -62,6 +62,7 @@ shared library reusable and lets new pieces appear without a registry.
 | 016 | Remnant | compressible gas dynamics: a supernova remnant |
 | 017 | Zenith | vortex sheets and a line integral: an aurora |
 | 018 | Druse | photons through growing crystals, read back by the eye: refraction and dispersion |
+| 020 | Ctenophore | a comb jelly, all of it additive meshes: diffraction from beating cilia |
 
 ## Common commands
 

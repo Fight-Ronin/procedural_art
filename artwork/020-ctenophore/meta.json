@@ -1,0 +1,20 @@
+{
+  "id": "020",
+  "slug": "ctenophore",
+  "title": "Ctenophore",
+  "display": { "exposure": 0.32, "tonemap": "luma",
+    "bloom": { "strength": 0.06, "threshold": 0, "size": 256, "iterations": 5 } },
+  "date": "2026-12-28",
+  "tags": ["mesh", "organism", "diffraction", "iridescence", "depth-of-field"],
+  "meshes": [
+    { "id": "snow", "shader": "mesh-snow", "grid": [1, 1], "count": 1500 },
+    { "id": "skin", "shader": "mesh-skin", "grid": [256, 128] },
+    { "id": "sleeves", "shader": "mesh-sleeve", "grid": [256, 48], "count": 3 },
+    { "id": "tubes", "shader": "mesh-tube", "grid": [240, 2], "count": 31 },
+    { "id": "combs", "shader": "mesh-comb", "grid": [6, 10], "count": 496 },
+    { "id": "filaments", "shader": "mesh-filament", "grid": [40, 2], "count": 420 }
+  ],
+  "poster": { "frame": 0, "seed": 0 },
+  "video": { "seconds": 20, "fps": 60 },
+  "still": { "width": 4000, "height": 4000, "spp": 4 }
+}

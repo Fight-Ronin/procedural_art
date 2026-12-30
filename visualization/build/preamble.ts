@@ -482,6 +482,48 @@ void main() {
 }
 `;
 
+/**
+ * A mesh pass's two stages. The vertex stage is called once per grid corner:
+ *
+ *     void mainVertex(int inst, vec2 uv, out vec2 pos)
+ *
+ * with `uv` in [0,1] over the instance's grid and `pos` in ART SPACE. Unlike a
+ * point pass it is drawn at the OUTPUT's resolution, so `uFullRes` is the full
+ * output, pxSize() is a real output pixel, and the tile offset is taken out
+ * here. The fragment stage adds light:
+ *
+ *     void mainFragment(out vec4 light)
+ */
+export const EPILOGUE_MESH_VERT = `
+uniform float uViewport;  // side of the square viewport round the tile, a power of two (gl/mesh.ts)
+uniform float uGuard;     // px from the viewport's corner to the tile's
+uniform vec2 uMeshGrid;
+void main() {
+    int cell = gl_VertexID / 6, k = gl_VertexID - cell * 6, cols = int(uMeshGrid.x);
+    vec2 corner = vec2(k == 1 || k == 2 || k == 4, k == 2 || k == 4 || k == 5);
+    vec2 uv = (vec2(float(cell % cols), float(cell / cols)) + corner) / uMeshGrid;
+    paPixel = vec2(float(gl_InstanceID), 0.0);
+    paSample = 0;
+    paSeedRng(paPixel, 0, uSeed);
+    vec2 pos = vec2(0.0);
+    mainVertex(gl_InstanceID, uv, pos);
+    vec2 px = pos * min(uFullRes.x, uFullRes.y) + 0.5 * uFullRes;
+    // Onto the rasteriser's own 1/256 px grid BEFORE the tile offset comes out,
+    // so a triangle covers the same pixels in every tile as in the whole frame.
+    px = floor(px * 256.0 + 0.5) / 256.0 - uTileOrigin + uGuard;
+    gl_Position = vec4(px / uViewport * 2.0 - 1.0, 0.0, 1.0);
+}
+`;
+
+export const EPILOGUE_MESH_FRAG = `
+out vec4 pa_fragColor;
+void main() {
+    vec4 light = vec4(0.0);
+    mainFragment(light);
+    pa_fragColor = light;
+}
+`;
+
 /** Sentinel the resolver sees; the reader maps it back to the artwork file. */
 export const USER_SPEC = '<artwork>';
 
@@ -489,12 +531,14 @@ export const USER_SPEC = '<artwork>';
  * Source string handed to resolveIncludes(). The artwork is pulled in as an
  * ordinary #include so its lines land in the source map under their real path.
  */
-export type PassKind = 'image' | 'buffer' | 'points';
+export type PassKind = 'image' | 'buffer' | 'points' | 'mesh-vert' | 'mesh-frag';
 
 const EPILOGUE: Record<PassKind, string> = {
   image: EPILOGUE_IMAGE,
   buffer: EPILOGUE_BUFFER,
   points: EPILOGUE_POINT,
+  'mesh-vert': EPILOGUE_MESH_VERT,
+  'mesh-frag': EPILOGUE_MESH_FRAG,
 };
 
 export function buildEntrySource(kind: PassKind = 'image'): string {
@@ -518,4 +562,7 @@ export const VIZ_UNIFORMS = [
   'uSubstep',
   'uSubsteps',
   'uPointCount',
+  'uViewport',
+  'uGuard',
+  'uMeshGrid',
 ] as const;

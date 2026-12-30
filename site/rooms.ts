@@ -62,4 +62,7 @@ export const ROOMS: Record<string, Room> = {
   '018': { ground: '#050506', ink: '#e9ecf4', knobs: ['uSpread|Dispersion', 'uBeam|Beam', 'uRipple|Ripple'], warm: 3, deep: 12,
     develop: 480, lamp: ['uLightAz', 'uLightEl'],
     about: 'Crystals growing through one white beam. Every colour on the floor is where a photon landed after the glass had bent it.' },
+  '020': { ground: '#0d1820', ink: '#cfe6ee', knobs: ['uColour|Iridescence', 'uAperture|Depth of field', 'uSway|Sway'], deep: 16,
+    lamp: ['uLightAz', 'uLightEl'],
+    about: 'A comb jelly. Eight rows of plates beat in waves, and each plate shows colour only while its cilia face the lamp.' },
 };

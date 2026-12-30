@@ -18,6 +18,7 @@ export interface DeviceCaps {
 
 export interface DeviceNeeds {
   passes: Pick<PassSpec, 'id' | 'kind'>[];
+  meshes?: { id: string }[];
   /** meta.json "precision". See PieceMeta.precision. */
   precision?: 'float32';
 }
@@ -32,6 +33,9 @@ export function whyRefused(needs: DeviceNeeds, caps: DeviceCaps): string | null 
 
   // Before the precision rule: with no float target at all, that is the thing
   // to say. State clamped to 0..1 in 256 steps is not a simulation.
+  if (needs.meshes?.length && !format.usable) {
+    return `this piece adds light in a float render target; this device offers only ${format.name}`;
+  }
   if (needs.passes.length > 0 && !format.usable) {
     return `this piece is a simulation and needs a float render target; ` +
       `this device offers only ${format.name} (no EXT_color_buffer_float)`;
@@ -45,9 +49,9 @@ export function whyRefused(needs: DeviceNeeds, caps: DeviceCaps): string | null 
 
   // Only for 32-bit targets: blending into RGBA16F is part of the half-float
   // extension itself, so a 16F device runs an ordinary scatter piece.
-  const points = needs.passes.filter((p) => p.kind === 'points').map((p) => p.id);
+  const points = [...needs.passes.filter((p) => p.kind === 'points'), ...(needs.meshes ?? [])].map((p) => p.id);
   if (points.length > 0 && format.name === 'RGBA32F' && !floatBlend) {
-    return `pass ${points.join(', ')} adds points into a 32-bit float target, ` +
+    return `pass ${points.join(', ')} adds light into a 32-bit float target, ` +
       `which needs EXT_float_blend; without it nothing is deposited and the ` +
       `picture is black`;
   }

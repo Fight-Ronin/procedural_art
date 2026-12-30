@@ -99,8 +99,10 @@ export function glslPlugin(opts: { root: string }): Plugin {
       // epilogue, anything else is the image pass and gets the
       // sampling-and-accumulation one.
       const base = path.basename(file);
-      const kind = file.endsWith('.vert')
-        ? 'points'
+      // mesh-*.vert and mesh-*.frag are the two stages of one mesh pass.
+      const kind = base.startsWith('mesh-')
+        ? (file.endsWith('.vert') ? 'mesh-vert' : 'mesh-frag')
+        : file.endsWith('.vert') ? 'points'
         : base.startsWith('buffer-') ? 'buffer' : 'image';
 
       let result;

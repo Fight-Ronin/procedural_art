@@ -281,6 +281,32 @@ reset on the canvas size — which is not what the grid depends on — silently
 re-seeded on every resize and looked exactly like a simulation that refuses to
 evolve.
 
+## Mesh passes
+
+The third kind of pass, for shapes a pixel cannot find by itself: a grid of
+triangles, bent into place by the piece and added into one layer.
+
+```json
+"meshes": [{ "id": "combs", "shader": "mesh-comb", "grid": [6, 10], "count": 496 }]
+```
+
+- **`mesh-comb.vert` and `mesh-comb.frag`** are the two stages. The first defines
+  `mainVertex(int inst, vec2 uv, out vec2 pos)`, called per grid corner, with
+  `pos` in art space; the second defines `mainFragment(out vec4 light)`. The
+  interpolants between them are the piece's own.
+- **Read the layer in the image pass** with
+  `uniform sampler2D uMesh; // @buffer mesh` and
+  `texelFetch(uMesh, ivec2(gl_FragCoord.xy), 0)`.
+- **It is drawn at the output's resolution**, not on an absolute grid, so it
+  prints and zooms without a ceiling. It holds no state, and a piece with meshes
+  and no `passes` is stateless.
+- **Antialias in the shape.** The layer has one sample a pixel and refinement
+  does not add more. Widen the shape by `pxSize()` and divide its light by the
+  area it now covers: that is also all a depth of field is.
+- **Do not key anything on `gl_FragCoord` in a mesh pass**, for the reason under
+  "Output depth": it is tile-local. test/mesh.test.ts holds tiles to the whole
+  frame byte for byte.
+
 ## Output depth
 
 The resolve pass dithers before quantising — about one least-significant bit of

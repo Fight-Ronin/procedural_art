@@ -107,7 +107,7 @@ const gui = new Gui(store, {
 
 function load(next: Piece): void {
   const refusal = whyRefused(
-    { passes: next.passes, precision: next.meta.precision },
+    { passes: next.passes, meshes: next.meshes, precision: next.meta.precision },
     deviceCaps(renderer.gl, renderer.format),
   );
   if (refusal) {
@@ -122,6 +122,7 @@ function load(next: Piece): void {
   }
   try {
     renderer.setShader(next.shader);
+    renderer.meshes.setMeshes(next.meshes);
     chain.setPasses(next.passes, next.meta.lockstep === true);
     piece = next;
     store.adopt(next.params);

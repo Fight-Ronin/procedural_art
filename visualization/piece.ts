@@ -7,6 +7,7 @@
  * testing cheaply: it replaces guarantees that hand-written imports used to get
  * from the compiler.
  */
+import type { MeshSpec } from './gl/mesh.ts';
 import type { PassSpec } from './graph/chain.ts';
 import type { Preset } from './params/gui.ts';
 import type { ParamSpec } from './params/schema.ts';
@@ -16,7 +17,7 @@ type ShaderModule = {
   code: string;
   map: { file: string; line: number }[];
   entry: string;
-  kind: 'image' | 'buffer' | 'points';
+  kind: 'image' | 'buffer' | 'points' | 'mesh-vert' | 'mesh-frag';
   params: ParamSpec[];
   buffers: import('./params/schema.ts').BufferBinding[];
 };
@@ -40,6 +41,20 @@ export interface PassConfig {
    * or the seed changes. A buffer pass only.
    */
   static?: boolean;
+}
+
+/**
+ * One mesh pass: `<shader>.vert` and `<shader>.frag`, drawn at the output's
+ * resolution before the image pass and read there as `uMesh` (gl/mesh.ts).
+ */
+export interface MeshConfig {
+  id: string;
+  /** Shared stem of the two files, e.g. "mesh-skin". */
+  shader: string;
+  /** Cells across uv.x and uv.y. */
+  grid: [number, number];
+  /** Instances; 1 when left out. */
+  count?: number;
 }
 
 /**
@@ -108,6 +123,7 @@ export interface PieceMeta {
    */
   preset?: string;
   passes?: PassConfig[];
+  meshes?: MeshConfig[];
   /**
    * Run the passes substep by substep — every pass once, in order, then every
    * pass again — instead of each pass running all its substeps before the next
@@ -141,6 +157,7 @@ export interface Piece {
   shader: ShaderModule;
   meta: PieceMeta;
   passes: PassSpec[];
+  meshes: MeshSpec[];
   /**
    * Union of the parameters declared across the image pass and every buffer
    * pass. A piece's parameters live wherever they are used — feed and kill
@@ -293,7 +310,7 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
           `(found: ${Object.keys(files).sort().join(', ')})`,
       );
     }
-    if (shader.kind === 'image') {
+    if (shader.kind !== 'buffer' && shader.kind !== 'points') {
       throw new Error(
         `${where}: ${pc.shader} is not a pass shader ` +
           '(name it buffer-*.frag to gather, or points-*.vert to scatter)',
@@ -343,6 +360,20 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
     };
   });
 
+  const meshes: MeshSpec[] = (meta.meshes ?? []).map((mc) => {
+    const vert = files[`${mc.shader}.vert`], frag = files[`${mc.shader}.frag`];
+    if (vert?.kind !== 'mesh-vert' || frag?.kind !== 'mesh-frag') {
+      throw new Error(`${where}: mesh "${mc.id}" needs both ${mc.shader}.vert and ${mc.shader}.frag, named mesh-*`);
+    }
+    if (seen.has(mc.id)) throw new Error(`${where}: two passes share the id "${mc.id}"`);
+    seen.add(mc.id);
+    const count = mc.count ?? 1;
+    if (![count, ...(mc.grid ?? [0, 0])].every((n) => Number.isInteger(n) && n > 0)) {
+      throw new Error(`${where}: mesh "${mc.id}" needs a "grid" of two positive integers and a positive "count"`);
+    }
+    return { id: mc.id, vert, frag, grid: mc.grid, count };
+  });
+
   if (meta.lockstep !== undefined) {
     if (typeof meta.lockstep !== 'boolean') {
       throw new Error(`${where}: "lockstep" is ${JSON.stringify(meta.lockstep)}; expected true or false`);
@@ -381,10 +412,12 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
     shader: image,
     meta,
     passes,
+    meshes,
     // The artwork's own parameters first, so a piece's controls stay together
     // and the two display rows land at the end of the panel where they belong.
     params: [
-      ...mergeParams([image, ...passes.map((p) => p.shader as ShaderModule)]),
+      ...mergeParams([image, ...passes.map((p) => p.shader as ShaderModule),
+        ...meshes.flatMap((m) => [m.vert, m.frag] as ShaderModule[])]),
       ...displayParams(where, meta.display),
     ],
   };
