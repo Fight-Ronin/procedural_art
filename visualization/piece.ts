@@ -8,6 +8,7 @@
  * from the compiler.
  */
 import type { MeshSpec } from './gl/mesh.ts';
+import type { VolumeConfig } from './gl/volume.ts';
 import type { PassSpec } from './graph/chain.ts';
 import type { Preset } from './params/gui.ts';
 import type { ParamSpec } from './params/schema.ts';
@@ -17,7 +18,7 @@ type ShaderModule = {
   code: string;
   map: { file: string; line: number }[];
   entry: string;
-  kind: 'image' | 'buffer' | 'points' | 'mesh-vert' | 'mesh-frag';
+  kind: 'image' | 'buffer' | 'points' | 'mesh-vert' | 'mesh-frag' | 'volume';
   params: ParamSpec[];
   buffers: import('./params/schema.ts').BufferBinding[];
 };
@@ -41,6 +42,14 @@ export interface PassConfig {
    * or the seed changes. A buffer pass only.
    */
   static?: boolean;
+  /** Volume passes only: the fields of meta.json's `volume` this one writes, in output order. */
+  into?: string[];
+  /** Volume passes only: fields it reads the average of, with paMean(). */
+  mean?: string[];
+  /** Volume passes only: solve laplacian(p) = output, and leave p in the field. */
+  solve?: boolean;
+  /** Volume passes only: drawn once per picture instead of once per step. */
+  view?: boolean;
 }
 
 /**
@@ -123,6 +132,8 @@ export interface PieceMeta {
    */
   preset?: string;
   passes?: PassConfig[];
+  /** The grid and the fields that `volume-*.frag` passes work on (gl/volume.ts). */
+  volume?: VolumeConfig;
   meshes?: MeshConfig[];
   /**
    * Run the passes substep by substep — every pass once, in order, then every
@@ -310,10 +321,10 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
           `(found: ${Object.keys(files).sort().join(', ')})`,
       );
     }
-    if (shader.kind !== 'buffer' && shader.kind !== 'points') {
+    if (shader.kind !== 'buffer' && shader.kind !== 'points' && shader.kind !== 'volume') {
       throw new Error(
         `${where}: ${pc.shader} is not a pass shader ` +
-          '(name it buffer-*.frag to gather, or points-*.vert to scatter)',
+          '(name it buffer-*.frag to gather, points-*.vert to scatter, or volume-*.frag for a 3D grid)',
       );
     }
     if (seen.has(pc.id)) throw new Error(`${where}: two passes share the id "${pc.id}"`);
@@ -349,6 +360,19 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
     if (pc.static !== undefined && (typeof pc.static !== 'boolean' || (pc.static && points))) {
       throw new Error(`${where}: pass "${pc.id}" "static" must be true or false, and only on a buffer pass`);
     }
+    if (shader.kind === 'volume') {
+      const { volume } = meta;
+      const names = [...(pc.into ?? []), ...(pc.mean ?? []), ...shader.buffers.map((b) => b.pass)];
+      const missing = names.filter((n) => !volume?.fields?.[n]);
+      if (!volume || !pc.into?.length || missing.length > 0) {
+        throw new Error(`${where}: volume pass "${pc.id}" needs "into", and every field it names in meta.json's ` +
+          `"volume"${missing.length ? ` (missing: ${missing.join(', ')})` : ''}`);
+      }
+      return {
+        id: pc.id, shader, kind: 'volume', size: volume.grid[0], substeps: pc.substeps ?? 1, static: pc.static ?? false,
+        volume: { config: volume, into: pc.into, mean: pc.mean ?? [], solve: pc.solve ?? false, view: pc.view ?? false },
+      };
+    }
     return {
       id: pc.id,
       shader,
@@ -359,6 +383,10 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
       static: pc.static ?? false,
     };
   });
+
+  if (passes.some((p) => p.kind === 'volume') && passes.some((p) => p.kind !== 'volume')) {
+    throw new Error(`${where}: volume passes and ordinary passes in one piece have no defined order`);
+  }
 
   const meshes: MeshSpec[] = (meta.meshes ?? []).map((mc) => {
     const vert = files[`${mc.shader}.vert`], frag = files[`${mc.shader}.frag`];

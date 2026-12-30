@@ -1,0 +1,19 @@
+{
+  "piece": "019",
+  "config": {
+    "size": 96,
+    "draws": 1,
+    "spp": 2,
+    "frame": 2,
+    "seed": 0
+  },
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "glVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "format": "RGBA32F",
+  "generated": "2026-12-29T23:35:50.082Z",
+  "sources": {
+    "basics": "c1772e48b84df534",
+    "build": "9eee55e82751c2aa",
+    "piece": "9597be82b13e75b2"
+  }
+}

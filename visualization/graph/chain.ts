@@ -1,5 +1,6 @@
 import { PingPong, Single } from '../gl/fbo.ts';
 import { createPointProgram, createProgram, Uniforms, type ShaderModule } from '../gl/program.ts';
+import { VolumeChain, type VolumePass } from '../gl/volume.ts';
 import type { BufferBinding } from '../params/schema.ts';
 
 export interface PassSpec {
@@ -9,8 +10,9 @@ export interface PassSpec {
    * 'buffer' gathers — a fullscreen triangle, one evaluation per texel.
    * 'points' scatters — `count` point primitives, additively blended, each one
    * deciding for itself where it lands. See EPILOGUE_POINT in preamble.ts.
+   * 'volume' steps a three-dimensional grid; the chain hands it to gl/volume.ts.
    */
-  kind?: 'buffer' | 'points';
+  kind?: 'buffer' | 'points' | 'volume';
   /** Points drawn per step. Ignored by a buffer pass. */
   count?: number;
   /**
@@ -24,6 +26,7 @@ export interface PassSpec {
   substeps: number;
   /** Drawn only on seeding (see PassConfig.static in piece.ts). */
   static?: boolean;
+  volume?: VolumePass;
 }
 
 interface LivePass extends PassSpec {
@@ -58,6 +61,8 @@ export interface StepParams {
 export class PassChain {
   private gl: WebGL2RenderingContext;
   private passes: LivePass[] = [];
+  private volume: VolumeChain;
+  private volumeIds: string[] = [];
   private pendingInit = true;
   /** See PieceMeta.lockstep. */
   private lockstep = false;
@@ -68,23 +73,34 @@ export class PassChain {
 
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
+    this.volume = new VolumeChain(gl);
+  }
+
+  /** True for a piece whose simulation is a volume (gl/volume.ts). */
+  get solid(): boolean {
+    return this.volume.active;
   }
 
   get ids(): string[] {
-    return this.passes.map((p) => p.id);
+    return [...this.volumeIds, ...this.passes.map((p) => p.id)];
   }
 
   get length(): number {
-    return this.passes.length;
+    return this.volumeIds.length + this.passes.length;
   }
 
   /** True when the chain holds simulation state that advances with time. */
   get stateful(): boolean {
-    return this.passes.length > 0;
+    return this.length > 0;
   }
 
   setPasses(specs: PassSpec[], lockstep = false): void {
     this.dispose();
+    // buildPiece lets a piece be one kind or the other, so these never interleave.
+    const solid = specs.filter((s) => s.kind === 'volume');
+    specs = specs.filter((s) => s.kind !== 'volume');
+    this.volume.setPasses(solid);
+    this.volumeIds = solid.map((s) => s.id);
     this.lockstep = lockstep;
     this.at = 0;
     this.declared = new Map(specs.map((spec) => [spec.id, spec.size]));
@@ -129,6 +145,12 @@ export class PassChain {
    * rasteriser. Takes effect at the next resize(), and voids the state.
    */
   setSize(id: string, size: number | null): void {
+    // The passes of a volume share one grid, so any of them stands for it.
+    if (this.volumeIds.includes(id)) {
+      this.volume.setGrid(size);
+      this.pendingInit = true;
+      return;
+    }
     const pass = this.passes.find((p) => p.id === id);
     if (!pass) throw new Error(`no pass "${id}" (have: ${this.ids.join(', ')})`);
     pass.size = size ?? this.declared.get(id) ?? pass.size;
@@ -141,6 +163,7 @@ export class PassChain {
    * four channels per texel. What the probes read instead of a picture of it.
    */
   readState(id: string): { width: number; height: number; data: Float32Array } {
+    if (this.volume.has(id)) return this.volume.read(id);
     const pass = this.passes.find((p) => p.id === id);
     if (!pass) throw new Error(`no pass "${id}" (have: ${this.ids.join(', ')})`);
     const { gl } = this;
@@ -170,9 +193,19 @@ export class PassChain {
    * about what N steps means.
    */
   seed(p: StepParams, applyParams?: (u: Uniforms) => void): void {
+    if (this.volume.active) this.volume.seed(p, applyParams);
     for (const pass of this.passes) this.draw(pass, p, applyParams, 0, 1);
     this.pendingInit = false;
     this.at = 0;
+  }
+
+  /**
+   * Draw what the picture reads and the next step does not. A no-op for a chain
+   * without such passes, and when nothing they depend on has changed: `key` is
+   * the parameters' revision. `p.frame` is the frame about to be drawn.
+   */
+  settle(p: Pick<StepParams, 'time' | 'frame' | 'seed' | 'quality'>, key: string | number, applyParams?: (u: Uniforms) => void): void {
+    this.volume.settle(p, String(key), applyParams);
   }
 
   /** Substeps in one step when they can be taken in parts, else 1. */
@@ -195,8 +228,12 @@ export class PassChain {
    * state at the end of the step is the same bits.
    */
   step(p: StepParams, applyParams?: (u: Uniforms) => void, budget = Infinity): boolean {
-    if (this.passes.length === 0) return true;
+    if (this.length === 0) return true;
     const init = this.pendingInit;
+    if (this.volume.active) {
+      if (init) this.volume.seed(p, applyParams);
+      this.volume.step(p, applyParams);
+    }
     if (this.lockstep) {
       // One substep of every pass, then the next. buildPiece has already
       // refused a lockstep chain whose passes disagree on the count.
@@ -293,6 +330,7 @@ export class PassChain {
     const { gl } = this;
     let next = unit;
     for (const b of bindings) {
+      if (this.volume.has(b.pass)) { this.volume.bind(u, b.name, b.pass, next++); continue; }
       const pass = this.passes.find((p) => p.id === b.pass);
       if (!pass) continue;
       gl.activeTexture(gl.TEXTURE0 + next);
@@ -306,6 +344,8 @@ export class PassChain {
   }
 
   dispose(): void {
+    this.volume.dispose();
+    this.volumeIds = [];
     for (const p of this.passes) {
       this.gl.deleteProgram(p.program);
       p.target.dispose();

@@ -44,6 +44,16 @@ const SIM_LADDER: Rung[] = [
   { scale: 0.7, spp: 1, quality: 0, pace: 1 / 3 }, { scale: 0.7, spp: 1, quality: 0, pace: 1 / 2 },
   { scale: 0.7, spp: 1, quality: 0, pace: 1 }, ...TOP,
 ];
+/**
+ * For a simulated volume, whose picture is smooth below a few pixels a cell: at
+ * a fifth of a retina screen it has already lost little. These run at 30 a second.
+ */
+const VOLUME_LADDER: Rung[] = [
+  { scale: 0.16, spp: 1, quality: 0, pace: 1 }, { scale: 0.21, spp: 1, quality: 0, pace: 1 },
+  { scale: 0.27, spp: 1, quality: 0, pace: 1 }, { scale: 0.35, spp: 1, quality: 0, pace: 1 },
+  { scale: 0.45, spp: 1, quality: 0, pace: 1 }, { scale: 0.6, spp: 1, quality: 0, pace: 1 },
+  { scale: 0.8, spp: 1, quality: 0, pace: 1 }, { scale: 1, spp: 1, quality: 0, pace: 1 },
+];
 const START = 3;
 const REFINE_TO = 256;
 /** For a piece lit by photons: steps before the slow picture starts, samples before it is shown, steps in all. */
@@ -145,7 +155,7 @@ export class Player {
     this.bloom.iterations = cfg.iterations;
     this.piece = piece;
     this.seed = poster(piece)?.seed ?? 0;
-    this.ladder = this.chain.parts > 1 ? SIM_LADDER : LADDER;
+    this.ladder = this.chain.solid ? VOLUME_LADDER : this.chain.parts > 1 ? SIM_LADDER : LADDER;
     this.level = START; this.ceiling = this.ladder.length - 1;
     this.patience = 300; this.age = 0; this.slow = 0; this.fast = 0;
     this.view = { z: 1, x: 0, y: 0 };
@@ -206,7 +216,13 @@ export class Player {
     }
     this.ready();
     const parts = this.chain.parts;
-    this.carry += Math.min(ms, 17.5) * 0.06 * parts * this.ladder[this.level].pace * (this.develop && this.level < 2 ? 0.5 : 1);
+    // A volume steps 30 times a second, or once a frame where frames come slower than
+    // 45: at 40 it would otherwise skip one in four, which shows more than the speed does.
+    if (this.chain.solid) {
+      this.carry += ms * 0.03;
+      if (this.carry < 0.66) return;
+      this.carry = 1;
+    } else this.carry += Math.min(ms, 17.5) * 0.06 * parts * this.ladder[this.level].pace * (this.develop && this.level < 2 ? 0.5 : 1);
     // In pairs where a step divides: the pieces that do split their axes, one
     // substep each, and a picture is only taken between whole pairs.
     let n = parts > 1 ? 2 * Math.floor(this.carry / 2) : Math.floor(this.carry);
@@ -225,7 +241,8 @@ export class Player {
   private govern(ms: number): void {
     this.age += ms;
     if (this.age < 600) return;
-    if (ms > 27) { this.slow++; this.fast = 0; } else if (ms < 19) { this.fast++; this.slow = Math.max(0, this.slow - 1); }
+    const [late, early] = this.chain.solid ? [40, 29] : [27, 19];
+    if (ms > late) { this.slow++; this.fast = 0; } else if (ms < early) { this.fast++; this.slow = Math.max(0, this.slow - 1); }
     if (this.slow > (ms > 80 ? 2 : 8) && this.level > 0) {
       this.ceiling = Math.max(0, this.level - 1); this.level = ms > 80 ? Math.max(0, this.level - 2) : this.level - 1;
       this.slow = 0; this.fast = 0; this.patience = Math.min(this.patience * 2, 1e5);
@@ -267,7 +284,9 @@ export class Player {
 
     const sig = [w, h, W, p.tileOrigin, still && developing ? '' : p.frame, this.chain.partial, this.seed, this.store.revision, p.spp, p.quality].join();
     if (sig !== this.lastSig) { this.r.reset(); this.lastSig = sig; }
-    else if (this.r.samples >= REFINE_TO) return;
+    else if (this.r.samples >= (this.chain.solid ? 32 : REFINE_TO)) return;
+    // What the picture reads of a volume, if the state, the lamp or a knob has moved since.
+    this.chain.settle(p, this.store.revision, this.feed);
 
     const apply = (u: import('../visualization/gl/program.ts').Uniforms) => {
       this.store.apply(u);

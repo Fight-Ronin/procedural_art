@@ -223,6 +223,7 @@ function paramsFor(w: number, h: number) {
   p.spp = builtins.spp;
   p.quality = builtins.quality;
   p.mouse = mouse;
+  chain.settle(p, store.revision, (u) => store.apply(u));
   return p;
 }
 

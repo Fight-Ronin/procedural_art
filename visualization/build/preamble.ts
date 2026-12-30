@@ -524,6 +524,72 @@ void main() {
 }
 `;
 
+/**
+ * What a volume pass can see of its grid (gl/volume.ts), before the artwork.
+ *
+ * Positions are in CELLS, with integers at cell centres, and everything wraps.
+ * An atlas field is read with paCellOf (exact) or paTrilinear (between cells),
+ * at this pass's own grid; a solid field is an ordinary sampler3D.
+ */
+export const VOLUME_HEAD = `
+precision highp sampler2D;
+precision highp sampler3D;
+uniform vec3 uVol;       // cells of the grid this pass writes
+uniform int  uVolCols;   // tiles across its atlas
+uniform int  uVolLayer;  // the slice being drawn into a solid field, or -1
+
+/** The cell this fragment is. An atlas has spare tiles, and a border to fill. */
+ivec3 paVoxel() {
+    if (uVolLayer >= 0) return ivec3(gl_FragCoord.xy, uVolLayer);
+    ivec3 n = ivec3(uVol);
+    ivec2 p = ivec2(gl_FragCoord.xy), t = p / (n.xy + 2);
+    ivec3 c = ivec3(p - t * (n.xy + 2) - 1, t.y * uVolCols + t.x);
+    if (c.z >= n.z) discard;
+    c.xy = (c.xy + n.xy) % n.xy;
+    return c;
+}
+/** One cell of an atlas field on this grid, wrapped. */
+vec4 paCellOf(sampler2D f, ivec3 c) {
+    ivec3 n = ivec3(uVol);
+    c = (c % n + n) % n;
+    return texelFetch(f, ivec2((c.z % uVolCols) * (n.x + 2) + 1 + c.x, (c.z / uVolCols) * (n.y + 2) + 1 + c.y), 0);
+}
+/**
+ * Between the cells of an atlas field: xy in hardware, z by hand. textureLod and
+ * never texture: a field whose average is read has mipmaps, and derivatives
+ * across an atlas would pick one of them.
+ */
+vec4 paTrilinearOf(sampler2D f, vec3 p, vec3 n, int cols) {
+    p.xy = mod(p.xy, n.xy);
+    float z = floor(p.z), w = p.z - z;
+    int a = int(mod(z, n.z)), b = a + 1 == int(n.z) ? 0 : a + 1;
+    vec2 s = 1.0 / vec2(textureSize(f, 0)), q = p.xy + 1.5, g = n.xy + 2.0;
+    return mix(textureLod(f, (q + vec2(a % cols, a / cols) * g) * s, 0.0),
+               textureLod(f, (q + vec2(b % cols, b / cols) * g) * s, 0.0), w);
+}
+vec4 paTrilinear(sampler2D f, vec3 p) { return paTrilinearOf(f, p, uVol, uVolCols); }
+/** Average of a field this pass names under "mean" in meta.json. */
+vec4 paMean(sampler2D f) {
+    ivec3 n = ivec3(uVol);
+    vec2 s = vec2(textureSize(f, 0));
+    return textureLod(f, vec2(0.5), 20.0) * (s.x * s.y / float((n.x + 2) * (n.y + 2) * n.z));
+}
+`;
+
+/**
+ * A volume pass declares its own outputs, one per field it writes, in the order
+ * of meta.json's "into", and fills them in mainVolume(ivec3 cell).
+ */
+export const EPILOGUE_VOLUME = `
+void main() {
+    ivec3 c = paVoxel();
+    paPixel = gl_FragCoord.xy;
+    paSample = uFrame * max(uSubsteps, 1) + uSubstep;
+    paSeedRng(paPixel, paSample, uSeed);
+    mainVolume(c);
+}
+`;
+
 /** Sentinel the resolver sees; the reader maps it back to the artwork file. */
 export const USER_SPEC = '<artwork>';
 
@@ -531,7 +597,7 @@ export const USER_SPEC = '<artwork>';
  * Source string handed to resolveIncludes(). The artwork is pulled in as an
  * ordinary #include so its lines land in the source map under their real path.
  */
-export type PassKind = 'image' | 'buffer' | 'points' | 'mesh-vert' | 'mesh-frag';
+export type PassKind = 'image' | 'buffer' | 'points' | 'mesh-vert' | 'mesh-frag' | 'volume';
 
 const EPILOGUE: Record<PassKind, string> = {
   image: EPILOGUE_IMAGE,
@@ -539,10 +605,11 @@ const EPILOGUE: Record<PassKind, string> = {
   points: EPILOGUE_POINT,
   'mesh-vert': EPILOGUE_MESH_VERT,
   'mesh-frag': EPILOGUE_MESH_FRAG,
+  volume: EPILOGUE_VOLUME,
 };
 
 export function buildEntrySource(kind: PassKind = 'image'): string {
-  return [PRELUDE, PREAMBLE, `#include "${USER_SPEC}"`, EPILOGUE[kind]].join('\n');
+  return [PRELUDE, PREAMBLE, ...(kind === 'volume' ? [VOLUME_HEAD] : []), `#include "${USER_SPEC}"`, EPILOGUE[kind]].join('\n');
 }
 
 /** Uniform names viz sets on every program. */
@@ -565,4 +632,7 @@ export const VIZ_UNIFORMS = [
   'uViewport',
   'uGuard',
   'uMeshGrid',
+  'uVol',
+  'uVolCols',
+  'uVolLayer',
 ] as const;

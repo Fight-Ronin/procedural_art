@@ -3,7 +3,7 @@ declare module '*.frag' {
     code: string;
     map: { file: string; line: number }[];
     entry: string;
-    kind: 'image' | 'buffer';
+    kind: 'image' | 'buffer' | 'volume';
     params: import('./params/schema.ts').ParamSpec[];
     buffers: import('./params/schema.ts').BufferBinding[];
   };

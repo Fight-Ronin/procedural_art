@@ -1,5 +1,6 @@
 import type { FloatFormat } from './fbo.ts';
 import type { PassSpec } from '../graph/chain.ts';
+import { volumeGap } from './volume.ts';
 
 /**
  * What a piece needs from the device, checked before anything is compiled.
@@ -14,6 +15,8 @@ export interface DeviceCaps {
   format: Pick<FloatFormat, 'name' | 'usable'>;
   /** EXT_float_blend: additive blending into a 32-bit float target. */
   floatBlend: boolean;
+  /** What volume passes need and this device lacks, by name, or null. */
+  volumeGap?: string | null;
 }
 
 export interface DeviceNeeds {
@@ -24,7 +27,7 @@ export interface DeviceNeeds {
 }
 
 export function deviceCaps(gl: WebGL2RenderingContext, format: FloatFormat): DeviceCaps {
-  return { format, floatBlend: gl.getExtension('EXT_float_blend') !== null };
+  return { format, floatBlend: gl.getExtension('EXT_float_blend') !== null, volumeGap: volumeGap(gl) };
 }
 
 /** Why this device cannot draw the piece, or null if it can. */
@@ -45,6 +48,10 @@ export function whyRefused(needs: DeviceNeeds, caps: DeviceCaps): string | null 
     return `this piece needs 32-bit float state ("precision": "float32"); ` +
       `this device offers only ${format.name}, which would draw a wrong picture ` +
       `rather than a coarser one`;
+  }
+
+  if (caps.volumeGap && needs.passes.some((p) => p.kind === 'volume')) {
+    return `this piece simulates a volume, which needs ${caps.volumeGap}; this device does not offer it`;
   }
 
   // Only for 32-bit targets: blending into RGBA16F is part of the half-float

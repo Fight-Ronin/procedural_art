@@ -53,11 +53,12 @@ const DECL =
 // Matches ANY annotated sampler, so a misspelled or malformed annotation is an
 // error rather than an unbound sampler and a black frame with no explanation.
 const SAMPLER_DECL =
-  /^\s*uniform\s+sampler2D\s+([A-Za-z_]\w*)\s*;\s*\/\/\s*@(\w+)\b\s*(.*?)\s*$/;
+  /^\s*uniform\s+(?:highp\s+)?sampler[23]D\s+([A-Za-z_]\w*)\s*;\s*\/\/\s*@(\w+)\b\s*(.*?)\s*$/;
 
 const RESERVED = new Set([
   'uFullRes', 'uTileOrigin', 'uTime', 'uFrame', 'uSeed', 'uSpp', 'uSampleBase', 'uQuality',
   'uMouse', 'uAccumTex', 'uAccumEnable', 'uInit', 'uSubstep', 'uSubsteps', 'uPointCount',
+  'uVol', 'uVolCols', 'uVolLayer',
   // Owned by the resolve pass, declared from meta.json's `display` block.
   'uDisplayExposure', 'uDisplayTonemap', 'uBloomStrength', 'uBloomThreshold',
   'uBloomTex',
@@ -208,7 +209,7 @@ export function parseBuffers(source: string): BufferBinding[] {
     if (!m) continue;
     const [, name, kind, tail] = m;
     if (kind !== 'buffer') {
-      throw new ParamParseError(`a sampler2D takes @buffer, not @${kind}`, i + 1);
+      throw new ParamParseError(`a sampler takes @buffer, not @${kind}`, i + 1);
     }
     if (RESERVED.has(name)) {
       throw new ParamParseError(`${name} is a viz built-in and cannot be redeclared`, i + 1);

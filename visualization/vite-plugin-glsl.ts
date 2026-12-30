@@ -103,6 +103,7 @@ export function glslPlugin(opts: { root: string }): Plugin {
       const kind = base.startsWith('mesh-')
         ? (file.endsWith('.vert') ? 'mesh-vert' : 'mesh-frag')
         : file.endsWith('.vert') ? 'points'
+        : base.startsWith('volume-') ? 'volume'
         : base.startsWith('buffer-') ? 'buffer' : 'image';
 
       let result;

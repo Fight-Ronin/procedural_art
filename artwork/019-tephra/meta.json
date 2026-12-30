@@ -1,0 +1,263 @@
+{
+  "id": "019",
+  "slug": "tephra",
+  "title": "Tephra",
+  "display": {
+    "exposure": 0,
+    "tonemap": "none"
+  },
+  "date": "2026-12-29",
+  "tags": [
+    "fluid",
+    "smoke",
+    "volume",
+    "monochrome",
+    "stateful"
+  ],
+  "volume": {
+    "grid": [
+      96,
+      96,
+      120
+    ],
+    "fields": {
+      "air": {
+        "format": "rgba16f"
+      },
+      "guess": {
+        "format": "rgba16f"
+      },
+      "coatA": {
+        "format": "rgba16f"
+      },
+      "coatB": {
+        "format": "rgba16f"
+      },
+      "pathU": {
+        "format": "rgba16f"
+      },
+      "pathV": {
+        "format": "rgba16f"
+      },
+      "pathW": {
+        "format": "rgba16f"
+      },
+      "pathS": {
+        "format": "rgba16f"
+      },
+      "pressure": {
+        "format": "r32f"
+      },
+      "soft": {
+        "format": "r16f"
+      },
+      "skin": {
+        "format": "rgba16f",
+        "solid": true
+      },
+      "body": {
+        "format": "rgba16f",
+        "solid": true
+      },
+      "other": {
+        "format": "rgba16f",
+        "solid": true
+      },
+      "light": {
+        "format": "rg16f",
+        "solid": true,
+        "scale": 0.5
+      },
+      "detail": {
+        "format": "r8",
+        "solid": true,
+        "scale": 2
+      },
+      "grain": {
+        "format": "r16f",
+        "solid": true,
+        "grid": [
+          192,
+          192,
+          192
+        ]
+      }
+    }
+  },
+  "passes": [
+    {
+      "id": "grain",
+      "shader": "volume-grain.frag",
+      "into": [
+        "grain"
+      ],
+      "static": true
+    },
+    {
+      "id": "start",
+      "shader": "volume-start.frag",
+      "into": [
+        "air"
+      ],
+      "static": true
+    },
+    {
+      "id": "advect",
+      "shader": "volume-advect.frag",
+      "into": [
+        "guess",
+        "coatA",
+        "coatB",
+        "pathU",
+        "pathV",
+        "pathW",
+        "pathS"
+      ]
+    },
+    {
+      "id": "force",
+      "shader": "volume-force.frag",
+      "into": [
+        "air"
+      ],
+      "mean": [
+        "air"
+      ]
+    },
+    {
+      "id": "divergence",
+      "shader": "volume-divergence.frag",
+      "into": [
+        "pressure"
+      ],
+      "solve": true
+    },
+    {
+      "id": "project",
+      "shader": "volume-project.frag",
+      "into": [
+        "air"
+      ]
+    },
+    {
+      "id": "soft",
+      "shader": "volume-soft.frag",
+      "into": [
+        "soft"
+      ],
+      "substeps": 3,
+      "view": true
+    },
+    {
+      "id": "skin",
+      "shader": "volume-skin.frag",
+      "into": [
+        "skin",
+        "body",
+        "other"
+      ],
+      "view": true
+    },
+    {
+      "id": "light",
+      "shader": "volume-light.frag",
+      "into": [
+        "light"
+      ],
+      "view": true
+    },
+    {
+      "id": "detail",
+      "shader": "volume-detail.frag",
+      "into": [
+        "detail"
+      ],
+      "view": true
+    }
+  ],
+  "precision": "float32",
+  "poster": {
+    "frame": 160,
+    "seed": 0
+  },
+  "video": {
+    "seconds": 8,
+    "fps": 30
+  },
+  "still": {
+    "width": 3000,
+    "height": 3000,
+    "spp": 8
+  },
+  "thumb": {
+    "draws": 2,
+    "spp": 4
+  },
+  "ref": {
+    "size": 96,
+    "draws": 1,
+    "spp": 2,
+    "frame": 2,
+    "seed": 0
+  },
+  "notes": "Volcanic ash seen from above at a slant, black and white, with nothing else in frame.\n\nThe smoke is a fluid: the incompressible Euler equations with buoyancy on a 96 x 96 x 120 grid, advected by MacCormack (Selle et al., 2008) and made divergence-free by one multigrid cycle a step. Smoke disappears because clean air is folded into it, which is what noise-driven clouds cannot do.\n\nBillows finer than the grid come from a volume of five octaves of domes, carried along by two sets of material coordinates (Neyret, 2003). They push the point where the density is read along the smoke's own outward direction, so the surface is embossed and not punctured.\n\nWhat is not physics: the vents, the steady updraft, the thinning (faster where the air sinks) and the exit at the top are set by eye, so that the picture neither fills up nor empties. Multiple scattering is three exponentials, not solved. The fine billows are noise. The tone curve is a print's.\n\nThe main parameters are uVent, how much is thrown out, and uThin, how fast it is lost. Dragging the picture on the site moves the lamp.\n\nDesign and measurements: claude/019-volcano-design.md in the project notes.",
+  "presets": [
+    {
+      "name": "thin",
+      "values": {
+        "uDetail": 11,
+        "uLightAz": -79,
+        "uLightEl": 26,
+        "uSky": 0.04,
+        "uLamp": 1.35,
+        "uDepth": 1.62,
+        "uRise": 0.11,
+        "uVent": 0.85,
+        "uThin": 0.22,
+        "uHeat": 0.62,
+        "uDisplayExposure": 0,
+        "uBloomStrength": 0,
+        "uBloomThreshold": 1,
+        "uDisplayTonemap": 0
+      }
+    },
+    {
+      "name": "heavy",
+      "values": {
+        "uDetail": 9,
+        "uLightAz": -79,
+        "uLightEl": 26,
+        "uSky": 0.04,
+        "uLamp": 1.35,
+        "uDepth": 1.62,
+        "uRise": 0.11,
+        "uVent": 1.3,
+        "uThin": 0.1,
+        "uHeat": 0.9,
+        "uDisplayExposure": 0,
+        "uBloomStrength": 0,
+        "uBloomThreshold": 1,
+        "uDisplayTonemap": 0
+      }
+    },
+    {
+      "name": "noon",
+      "values": {
+        "uDetail": 9,
+        "uLightAz": -79,
+        "uLightEl": 68,
+        "uSky": 0.08,
+        "uLamp": 1.35,
+        "uDepth": 1.62,
+        "uRise": 0.11,
+        "uVent": 1,
+        "uThin": 0.125,
+        "uHeat": 0.62,
+        "uDisplayExposure": 0,
+        "uBloomStrength": 0,
+        "uBloomThreshold": 1,
+        "uDisplayTonemap": 0
+      }
+    }
+  ]
+}

@@ -241,6 +241,14 @@ const OVERRIDES: (Partial<PieceCheck> & { id: string })[] = [
     simFrame: 110,
   },
   {
+    // Stateful: a fluid on a million cells, about 1.5 s a step on SwiftShader.
+    // It starts full of smoke, so eight steps are already the piece.
+    id: '019',
+    small: 90, ratio: 3, spp: 2, compare: 30, tolerance: 4,
+    poster: 300, posterDraws: 1, posterSpp: 2, posterFrame: 8,
+    simFrame: 8,
+  },
+  {
     // Stateful: twelve sweeps of a 1024 gas grid per frame, about 3 s a frame
     // on SwiftShader, and every seek is paid in full. simFrame 12 is enough: the
     // explosion's flash lights the whole medium and has faded by a third by

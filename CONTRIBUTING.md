@@ -281,6 +281,37 @@ reset on the canvas size — which is not what the grid depends on — silently
 re-seeded on every resize and looked exactly like a simulation that refuses to
 evolve.
 
+## Volume passes
+
+For a simulation on a three-dimensional grid (`visualization/gl/volume.ts`). The
+fields are named in `meta.json` and the passes say which ones they write:
+
+```json
+"volume": { "grid": [96, 96, 120], "fields": {
+  "air":  { "format": "rgba16f" },
+  "skin": { "format": "rgba16f", "solid": true } } },
+"passes": [
+  { "id": "force", "shader": "volume-force.frag", "into": ["air"], "mean": ["air"] },
+  { "id": "skin",  "shader": "volume-skin.frag",  "into": ["skin"], "view": true }
+]
+```
+
+- **Name the file `volume-*.frag`** and define `mainVolume(ivec3 cell)`. It
+  declares one `layout(location = i) out vec4` per field in `into`, in order.
+- **A field is an atlas or solid.** An atlas is one 2D texture, written in a
+  single draw: use it for state, and read it with `paCellOf` or `paTrilinear`.
+  A solid field is a real 3D texture, written slice by slice: use it for what
+  the picture marches through. Read either through `// @buffer <field>`.
+- **`"view": true`** marks a pass only the picture needs. It runs once per
+  picture, and again when a parameter moves while the simulation is held.
+- **`"solve": true`** turns the pass's output, a right-hand side, into the
+  solution of Poisson's equation, by one multigrid cycle from the last solution.
+- **Stagger velocities.** With velocity and pressure at the same points the solve
+  cannot see a checkerboard, and the picture fills with dots.
+- **Anything periodic laid over the box needs a whole number of periods** along
+  each side. The box wraps, and rays cross the join.
+- A piece has volume passes or ordinary ones, not both.
+
 ## Mesh passes
 
 The third kind of pass, for shapes a pixel cannot find by itself: a grid of
