@@ -408,8 +408,10 @@ class Poisson {
     // The caller's field now shows the solution; its storage is copied, not shared,
     // so the next right-hand side does not overwrite the next first guess.
     const { gl } = this;
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.target(top.p));
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.target(spare));
+    // Both looked up first: making a target binds it for reading too.
+    const from = this.target(top.p), to = this.target(spare);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to);
     gl.blitFramebuffer(0, 0, top.at.w, top.at.h, 0, 0, top.at.w, top.at.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     return spare;
   }
