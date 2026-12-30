@@ -512,6 +512,19 @@ Both live in `visualization/render/tile.ts` with the reasoning.
 
 ## visualization/
 
+**`stage.ts` is the only code that runs a piece.** Loading, seeding, stepping,
+accumulating, the halo and the display transform are there once, and the viewer
+(`main.ts`), every tool behind its hook, and the public page (`site/player.ts`)
+stand on it. They used to be two copies, and fixes reached one of them. So:
+
+- A new kind of pass is wired into `Stage.load`, `Stage.warm` and the drawing it
+  belongs to, and both pages have it. `test/layers.test.ts` refuses a second
+  place that builds a `Renderer`, a `PassChain` or a `Bloom`.
+- `Stage` does not decide. When to step, what a frame may cost and where the
+  visitor is looking stay with the page, because there the pages differ.
+- `test/stage.test.ts` asks both pages for the same picture and compares bytes.
+  It is what makes the reference images speak for the public page as well.
+
 **No TypeScript parameter properties.** Plain fields, so every module runs under
 `node --experimental-strip-types file.ts` with no build step — which the export
 CLI depends on.

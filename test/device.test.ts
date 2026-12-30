@@ -95,6 +95,17 @@ try {
     check(`${id} without ${hide} is refused, on the page, with the reason`,
       !r.ok && r.shown && r.error.includes(says), `${r.format}: ${r.error.split('\n').pop()}`);
     check(`${id} and its loop has stopped`, r.moved === 0, `${r.moved} frames in 0.4 s`);
+    // The public page has a loop of its own, and once had no guard.
+    const site = await s.page.evaluate(async () => {
+      const from = ['/site/player.ts', '/visualization/pieces.ts'];
+      const { Player } = await import(from[0]) as typeof import('../site/player.ts');
+      const { PIECES } = await import(from[1]) as typeof import('../visualization/pieces.ts');
+      const want = new URLSearchParams(location.search).get('p');
+      return new Player().load(PIECES.find((p) => p.id === want)!, () => true)
+        .then(() => 'loaded', (e: Error) => `${e.name}: ${e.message}`);
+    });
+    check(`${id} is refused by the public page too`,
+      site.startsWith('RefusedError') && site.includes(says), site);
   }
   const refusals = s.consoleErrors.splice(0);
   check('each refusal is also a console error', refusals.length === 4, `${refusals.length}`);

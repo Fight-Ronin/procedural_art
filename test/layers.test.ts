@@ -217,6 +217,31 @@ const sources = new Map(glsl.map((f) => [f, code(readFileSync(f, 'utf8'))]));
     bad.join('; ') || `${ts.length} modules checked; glob discovery only`);
 }
 
+// --- one runtime -------------------------------------------------------------
+//
+// The viewer and the public page used to hold a copy each of the code that
+// seeds, steps, accumulates and presents a piece. Fixes landed in one of them.
+// Whoever builds these classes is writing that code again, so only stage.ts may.
+{
+  const PARTS = /\bnew\s+(Renderer|PassChain|Bloom|MeshLayer|VolumeChain)\s*\(/g;
+  const OWNERS: Record<string, string> = {
+    'visualization/stage.ts': 'Renderer PassChain Bloom',
+    'visualization/gl/renderer.ts': 'MeshLayer',
+    'visualization/graph/chain.ts': 'VolumeChain',
+  };
+  const files = [...walk(path.join(ROOT, 'visualization')), ...walk(path.join(ROOT, 'site'))]
+    .filter((f) => f.endsWith('.ts'));
+  const bad: string[] = [];
+  for (const f of files) {
+    const src = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    for (const m of src.matchAll(PARTS)) {
+      if (!(OWNERS[rel(f)] ?? '').split(' ').includes(m[1])) bad.push(`${rel(f)} builds its own ${m[1]}`);
+    }
+  }
+  check('only stage.ts assembles a running piece', bad.length === 0,
+    bad.join('; ') || `${files.length} modules checked`);
+}
+
 // --- closures handed to the browser -----------------------------------------
 //
 // `page.evaluate` does not send a function, it sends the function's SOURCE

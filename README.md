@@ -37,7 +37,8 @@ shared library reusable and lets new pieces appear without a registry.
 | --- | --- |
 | `artwork/` | shaders, metadata, thumbnails, and reference renders |
 | `basics/` | reusable GLSL for noise, SDFs, shading, optics, colour, and sampling |
-| `visualization/` | discovery, WebGL rendering, parameters, gallery, and export |
+| `visualization/` | discovery, WebGL rendering (`stage.ts` runs a piece), parameters, gallery, and export |
+| `site/` | the public page, on the same `stage.ts` |
 | `tools/` | render, video, thumbnail, reference, and diagnostic CLIs |
 | `test/` | shader, runtime, render, and architecture checks |
 

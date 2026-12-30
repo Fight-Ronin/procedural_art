@@ -1,27 +1,20 @@
-import bloomShader from 'virtual:pa-bloom';
-import resolveShader from 'virtual:pa-resolve';
-import { deviceCaps, whyRefused } from './gl/capability.ts';
+/**
+ * The studio page: a piece on a full window with every parameter exposed, and
+ * the hook the headless tools drive. How a piece runs is stage.ts; what is here
+ * is when it runs, the panel, the keys and the URL.
+ */
 import { ShaderCompileError } from './gl/program.ts';
-import { Bloom } from './gl/bloom.ts';
-import { Renderer, defaultParams } from './gl/renderer.ts';
-import { PassChain } from './graph/chain.ts';
 import type { PaHook } from './hook.ts';
 import { glTileOrigin } from './render/tile.ts';
 import { Gui, type Preset } from './params/gui.ts';
-import { ParamStore } from './params/store.ts';
-import { bloomSetup } from './piece.ts';
 import { PIECES, pickPiece, type Piece } from './pieces.ts';
-import { Clock } from './time/clock.ts';
+import { RefusedError, Stage, type View } from './stage.ts';
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
 const overlay = document.getElementById('error') as HTMLPreElement;
 
-const renderer = new Renderer(canvas);
-renderer.setResolve(resolveShader);
-const chain = new PassChain(renderer.gl);
-const bloom = new Bloom(renderer.gl, renderer.quadVao);
-bloom.setShader(bloomShader);
-const clock = new Clock(60);
+const stage = new Stage(canvas);
+const { store } = stage;
 
 /**
  * A paused frame keeps refining until this many samples. The cap exists so an
@@ -33,17 +26,14 @@ const MAX_SAMPLES = 4096;
 const MAX_CATCHUP = 4;
 
 let piece = pickPiece(location.search);
-const store = new ParamStore(piece.params);
+store.adopt(piece.params);
 
-// Structural bloom settings come from meta.json, not from the store: they
-// decide how much buffer is allocated, which is a different kind of decision
-// from how much halo to add.
-const bloomCfg = bloomSetup(piece.meta.display);
-bloom.size = bloomCfg.size;
-bloom.iterations = bloomCfg.iterations;
 const presets: Preset[] = piece.meta.presets ?? [];
-const builtins = { seed: 0, spp: 1, quality: 0, paused: false };
-const mouse: [number, number, number, number] = [0, 0, 0, 0];
+const builtins = {
+  get seed() { return stage.seed; },
+  set seed(n: number) { stage.seed = n; },
+  spp: 1, quality: 0, paused: false,
+};
 
 store.fromHash(location.hash);
 document.title = `${piece.id} ${piece.title}`;
@@ -60,7 +50,7 @@ const gui = new Gui(store, {
   currentPiece: piece.id,
   hasSim: piece.passes.length > 0,
   onResetSim() {
-    simSeek(canvas.width, canvas.height, clock.frame);
+    stage.seek(canvas.width, canvas.height, stage.frame);
   },
   onPiece(id) {
     // A different piece has a different parameter set, so start clean rather
@@ -106,31 +96,24 @@ const gui = new Gui(store, {
 });
 
 function load(next: Piece): void {
-  const refusal = whyRefused(
-    { passes: next.passes, meshes: next.meshes, precision: next.meta.precision },
-    deviceCaps(renderer.gl, renderer.format),
-  );
-  if (refusal) {
-    // The same overlay a compile error uses, so every headless tool that reads
-    // `error` stops on this too. The loop stops with it: there is no shader to
-    // draw, and a retry on the same device can only fail the same way.
-    looping = false;
-    overlay.hidden = false;
-    overlay.textContent = `${next.id} ${next.title} cannot run on this device\n\n${refusal}`;
-    console.error(overlay.textContent);
-    return;
-  }
   try {
-    renderer.setShader(next.shader);
-    renderer.meshes.setMeshes(next.meshes);
-    chain.setPasses(next.passes, next.meta.lockstep === true);
+    stage.load(next, true);
     piece = next;
-    store.adopt(next.params);
     gui.rebuild(store);
     syncHash();
     overlay.hidden = true;
     overlay.textContent = '';
   } catch (e) {
+    if (e instanceof RefusedError) {
+      // The same overlay a compile error uses, so every headless tool that reads
+      // `error` stops on this too. The loop stops with it: there is no shader to
+      // draw, and a retry on the same device can only fail the same way.
+      looping = false;
+      overlay.hidden = false;
+      overlay.textContent = `${next.id} ${next.title} cannot run on this device\n\n${e.message}`;
+      console.error(overlay.textContent);
+      return;
+    }
     if (e instanceof ShaderCompileError) {
       // The whole point of the source map: this reads as basics/<file>:<line>.
       overlay.hidden = false;
@@ -152,79 +135,9 @@ function resize(): void {
   }
 }
 
-/** Parameters plus buffer textures — everything a program needs beyond builtins. */
-function applyAll(u: import('./gl/program.ts').Uniforms): void {
-  store.apply(u);
-  // Texture unit 0 is the accumulator; buffers start at 1.
-  chain.bind(u, piece.shader.buffers, 1);
-}
-
-/**
- * Push the display transform to the renderer.
- *
- * These two live in the store like any parameter — so the GUI, the URL hash and
- * presets carry them — but they are consumed by the resolve pass, which runs
- * after the artwork and does not go through `applyAll`. Called before every
- * present, including the export paths, so a still and the preview cannot end up
- * with different transforms.
- */
-function syncDisplay(fullW: number, fullH: number): void {
-  renderer.displayExposure = (store.get('uDisplayExposure') as number) ?? 0;
-  renderer.displayTonemap = (store.get('uDisplayTonemap') as number) ?? 1;
-  renderer.outputRes = [fullW, fullH];
-  renderer.bloomStrength = (store.get('uBloomStrength') as number) ?? 0;
-  renderer.bloomTex = null;
-}
-
-/**
- * Build the bloom halo for this frame, if the piece asks for one.
- *
- * MUST run after the simulation is standing on the right frame and before the
- * present that reads it — and once for the WHOLE FRAME, never per tile, which
- * is the entire reason a tiled export stays byte-identical. `paramsFor` is
- * given the full output size at every call site, so the halo is the same
- * whether the caller then draws one tile or the lot.
- */
-let lastBloomKey = '';
-
-function buildBloom(p: ReturnType<typeof paramsFor>): void {
-  if (renderer.bloomStrength <= 0 || !bloom.ready) return;
-  bloom.resize(p.fullRes[0], p.fullRes[1]);
-  // The halo is a whole-frame object, so every tile of one frame wants the
-  // identical texture — building it per tile would be correct and sixteen
-  // times the work on a 4x4 plan. Keyed on everything that can change it;
-  // p.viewport and p.tileOrigin are deliberately absent, which is the same
-  // statement as "a tile cannot observe the bloom".
-  const key = [
-    piece.id, p.fullRes[0], p.fullRes[1], p.frame, p.seed, p.quality,
-    store.revision, bloom.size, bloom.iterations, simStep,
-  ].join('|');
-  if (key !== lastBloomKey) {
-    lastBloomKey = key;
-    bloom.build(
-      (w, h, fbo, spp) => renderer.drawFrameInto(fbo, w, h, p, spp, applyAll),
-      (store.get('uBloomThreshold') as number) ?? 1,
-    );
-  }
-  renderer.bloomTex = bloom.texture;
-}
-
-function paramsFor(w: number, h: number) {
-  // Every render path — live draw, still, tile, deep tile — goes through here,
-  // which makes it the one place the display transform can be pushed without
-  // five call sites to keep in step. It is a side effect in a function that
-  // reads like a pure one, and that is the trade: a missed site would give the
-  // preview and the export different transforms, silently.
-  syncDisplay(w, h);
-  const p = defaultParams(w, h);
-  p.time = clock.time;
-  p.frame = clock.frame;
-  p.seed = builtins.seed;
-  p.spp = builtins.spp;
-  p.quality = builtins.quality;
-  p.mouse = mouse;
-  chain.settle(p, store.revision, (u) => store.apply(u));
-  return p;
+/** The whole canvas as one picture, or one tile of a larger one. */
+function view(w: number, h: number): View {
+  return { full: [w, h], size: [w, h], spp: builtins.spp, quality: builtins.quality };
 }
 
 /**
@@ -234,95 +147,23 @@ function paramsFor(w: number, h: number) {
  */
 function signature(): string {
   return [
-    piece.id, canvas.width, canvas.height, clock.frame,
+    piece.id, canvas.width, canvas.height, stage.frame,
     builtins.seed, builtins.quality, builtins.spp, store.revision,
   ].join('|');
 }
 let lastSignature = '';
 
 /**
- * The simulation is reset far less eagerly than the accumulator. Changing feed
- * or kill mid-run and watching the pattern respond is the point of a live
+ * Bring the simulation in line with the canvas and the settings.
+ *
+ * It is reset far less eagerly than the accumulator. Changing feed or kill
+ * mid-run and watching the pattern respond is the point of a live
  * reaction-diffusion; only a genuinely new initial condition justifies throwing
- * the state away.
- *
- * Deliberately NOT keyed on the canvas size. Pass grids are sized absolutely,
- * so resizing the window does not change them — and keying on the canvas here
- * re-seeded the simulation on every resize, which looks exactly like a
- * simulation that refuses to evolve. chain.resize() already flags a re-init
- * when a grid really is reallocated.
- */
-function simSignature(): string {
-  return [piece.id, builtins.seed].join('|');
-}
-let lastSimSignature = '';
-
-/**
- * Steps taken since the simulation was last seeded.
- *
- * THE model for stateful work: frame N means the simulation has been stepped
- * exactly N times since seeding, and the step counter — not the wall clock, not
- * the piece's own frame number — is what a buffer pass sees as uFrame. Having
- * "which frame" and "how far the simulation has run" as two independent knobs
- * is incoherent, and it is what would let a sequence render and a standalone
- * render of the same frame disagree.
- */
-let simStep = 0;
-
-function simAdvance(n: number): void {
-  if (chain.length === 0 || n <= 0) return;
-  for (let i = 0; i < n; i++) {
-    chain.step(
-      {
-        time: simStep / clock.fps,
-        frame: simStep,
-        seed: builtins.seed,
-        quality: builtins.quality,
-        mouse,
-      },
-      (u) => store.apply(u),
-    );
-    simStep++;
-  }
-  renderer.reset();
-}
-
-/** Seed, then run forward to `frame`. O(frame) by nature for a simulation. */
-function simSeek(fullW: number, fullH: number, frame: number): void {
-  clock.seek(frame);
-  if (chain.length === 0) return;
-  chain.resize(fullW, fullH);
-  chain.reset();
-  chain.seed(
-    { time: 0, frame: 0, seed: builtins.seed, quality: builtins.quality, mouse },
-    (u) => store.apply(u),
-  );
-  simStep = 0;
-  simAdvance(frame);
-  renderer.reset();
-}
-
-/**
- * Bring the chain in line with the canvas and the settings, re-seeding if
- * anything that defines the initial condition changed.
- *
- * This has to run before ANYTHING steps the simulation, not merely before the
- * image is drawn. It used to live inside draw(), and tick() stepped first and
- * drew second — so on the very first animation frame of a stateful piece the
- * chain's targets had never been allocated, chain.step() threw, and because the
- * throw happened before tick() re-scheduled itself the whole animation loop
- * died. A frozen canvas, no visible error.
+ * the state away, and Stage.fit() is what knows one. A state that is void is
+ * grown again to the frame the clock already shows.
  */
 function syncSim(): void {
-  if (chain.length === 0) return;
-  // resize() allocates, so it is called for its effect every time, never
-  // short-circuited by the checks that follow it.
-  const reallocated = chain.resize(canvas.width, canvas.height);
-  const simSig = simSignature();
-  if (reallocated || chain.needsInit || simSig !== lastSimSignature) {
-    lastSimSignature = simSig;
-    simSeek(canvas.width, canvas.height, clock.frame);
-  }
+  if (stage.fit(canvas.width, canvas.height)) stage.seek(canvas.width, canvas.height, stage.frame);
 }
 
 function draw(): void {
@@ -331,22 +172,19 @@ function draw(): void {
 
   const sig = signature();
   if (sig !== lastSignature) {
-    renderer.reset();
+    stage.reset();
     lastSignature = sig;
   }
   // While playing, every frame is a new image, so each gets one batch. While
   // paused, batches pile up and the picture refines — which is what makes a
   // noisy piece like 002 usable, and keeps each draw short enough that the
   // driver's watchdog never sees a long one.
-  const p = paramsFor(canvas.width, canvas.height);
-  if (renderer.samples === 0 || (builtins.paused && renderer.samples < MAX_SAMPLES)) {
-    renderer.accumulate(p, applyAll);
-  }
-  buildBloom(p);
-  renderer.present(canvas.width, canvas.height);
+  const v = view(canvas.width, canvas.height);
+  if (stage.samples === 0 || (builtins.paused && stage.samples < MAX_SAMPLES)) stage.sample(v);
+  stage.show(v);
   gui.setStatus(
-    `${renderer.samples} spp · ${renderer.format.name}` +
-      (builtins.paused ? (renderer.samples >= MAX_SAMPLES ? ' · converged' : ' · refining') : ''),
+    `${stage.samples} spp · ${stage.renderer.format.name}` +
+      (builtins.paused ? (stage.samples >= MAX_SAMPLES ? ' · converged' : ' · refining') : ''),
   );
 }
 
@@ -376,12 +214,11 @@ function tick(now: number): void {
 function frameBody(now: number): void {
   const dt = Math.min((now - last) / 1000, 0.25);
   last = now;
-  // Size and seed before stepping: simAdvance() writes into the chain's
-  // targets, and they only exist once syncSim() has allocated them.
+  // Size and seed before stepping, see Stage.fit().
   resize();
   syncSim();
   if (!builtins.paused) {
-    carry += dt * clock.fps;
+    carry += dt * stage.clock.fps;
     let steps = Math.floor(carry);
     carry -= steps;
     // The clock and the simulation move together or not at all: letting the
@@ -389,16 +226,16 @@ function frameBody(now: number): void {
     // exporter would never produce. On a machine too slow to keep up, playback
     // slows down rather than desynchronising — and the cap stops a slow frame
     // from asking for even more work on the next one.
-    if (chain.length > 0 && steps > MAX_CATCHUP) {
+    if (stage.stateful && steps > MAX_CATCHUP) {
       steps = MAX_CATCHUP;
       carry = 0;
     }
-    clock.advance(steps);
-    simAdvance(steps);
+    stage.advance(steps);
   }
   draw();
 }
 
+const { mouse } = stage;
 canvas.addEventListener('pointermove', (e) => {
   const r = canvas.getBoundingClientRect();
   const dpr = canvas.width / r.width;
@@ -424,13 +261,12 @@ window.addEventListener('keydown', (e) => {
     // Same ordering rule as the animation loop: nothing steps before syncSim.
     resize();
     syncSim();
-    clock.advance(1);
-    simAdvance(1);
+    stage.advance(1);
   } else if (e.key === 'ArrowLeft') {
     // Stepping back means re-deriving the state: a simulation has no reverse.
-    simSeek(canvas.width, canvas.height, Math.max(0, clock.frame - 1));
+    stage.seek(canvas.width, canvas.height, Math.max(0, stage.frame - 1));
   } else if (e.key === '0') {
-    simSeek(canvas.width, canvas.height, 0);
+    stage.seek(canvas.width, canvas.height, 0);
   }
 });
 
@@ -452,7 +288,39 @@ function place(w: number, h: number, frame: number): void {
   builtins.paused = true;
   canvas.width = w;
   canvas.height = h;
-  simSeek(w, h, frame);
+  stage.seek(w, h, frame);
+}
+
+/**
+ * N draws of one tile, left in the accumulator.
+ *
+ * The one road that does NOT seek: seeking per tile would repeat an O(frame)
+ * simulation once per tile, and a 16-tile print would run it 16 times over. The
+ * caller seeks once, and the check makes the omission loud: an unseeded or
+ * misplaced simulation fails here rather than quietly producing a beautiful
+ * picture of the wrong moment.
+ */
+function sampleTile(
+  name: string, fullW: number, fullH: number,
+  tile: { x: number; y: number; w: number; h: number }, frame: number, draws: number, spp: number,
+): View {
+  if (stage.stateful && stage.frame !== frame) {
+    throw new Error(
+      `${name}(frame ${frame}) but the simulation is at step ${stage.frame}; ` +
+        'call seekTo() before the tile loop',
+    );
+  }
+  builtins.paused = true;
+  builtins.spp = spp;
+  builtins.quality = draws * spp > 1 ? 1 : 0;
+  if (!stage.stateful) stage.clock.seek(frame);
+  canvas.width = tile.w;
+  canvas.height = tile.h;
+  // Tiles are top-left down; gl_FragCoord counts from the bottom.
+  const v: View = { ...view(fullW, fullH), size: [tile.w, tile.h], origin: glTileOrigin(tile, fullH) };
+  stage.reset();
+  for (let i = 0; i < draws; i++) stage.sample(v);
+  return v;
 }
 
 // Headless driving hook. `satisfies PaHook` is what makes removing or renaming
@@ -468,12 +336,11 @@ const hook = {
       builtins.spp = spp;
       builtins.quality = spp > 1 ? 1 : 0;
       place(w, h, frame);
-      const p = paramsFor(w, h);
-      renderer.reset();
-      renderer.accumulate(p, applyAll);
-      buildBloom(p);
-      renderer.present(w, h);
-      return Array.from(renderer.readPixels(w, h));
+      const v = view(w, h);
+      stage.reset();
+      stage.sample(v);
+      stage.show(v);
+      return Array.from(stage.renderer.readPixels(w, h));
     },
     /**
      * N draws of `spp` samples each, accumulated. Must match one draw of N*spp.
@@ -486,12 +353,11 @@ const hook = {
       builtins.spp = spp;
       builtins.quality = draws * spp > 1 ? 1 : 0;
       place(w, h, frame);
-      renderer.reset();
-      const p = paramsFor(w, h);
-      for (let i = 0; i < draws; i++) renderer.accumulate(p, applyAll);
-      buildBloom(p);
-      renderer.present(w, h);
-      return Array.from(renderer.readPixels(w, h));
+      stage.reset();
+      const v = view(w, h);
+      for (let i = 0; i < draws; i++) stage.sample(v);
+      stage.show(v);
+      return Array.from(stage.renderer.readPixels(w, h));
     },
     /**
      * Put the piece at `frame`, for an output of this size.
@@ -504,24 +370,18 @@ const hook = {
      */
     seekTo(fullW: number, fullH: number, frame: number) {
       builtins.paused = true;
-      simSeek(fullW, fullH, frame);
+      stage.seek(fullW, fullH, frame);
     },
     /** One frame on: the clock and the simulation together, never apart. */
     advanceFrame(n = 1) {
-      clock.advance(n);
-      simAdvance(n);
+      stage.advance(n);
+      stage.reset();
     },
     /**
      * Render one tile of a larger output. `uFullRes` stays the full size and
      * `uTileOrigin` carries the offset, so nothing the artwork can see changes
      * with the tiling — which is why the result is bit-identical to an untiled
      * render, not merely close.
-     *
-     * The one entry point that does NOT seek: seeking per tile would repeat an
-     * O(frame) simulation once per tile, and a 16-tile print would run it 16
-     * times over. The caller seeks once, and the check below makes the omission
-     * loud — an unseeded or misplaced chain fails here rather than quietly
-     * producing a beautiful picture of the wrong moment.
      */
     renderTile(
       fullW: number,
@@ -531,29 +391,8 @@ const hook = {
       draws: number,
       spp: number,
     ) {
-      if (chain.length > 0 && simStep !== frame) {
-        throw new Error(
-          `renderTile(frame ${frame}) but the simulation is at step ${simStep}; ` +
-            'call seekTo() before the tile loop',
-        );
-      }
-      builtins.paused = true;
-      builtins.spp = spp;
-      builtins.quality = draws * spp > 1 ? 1 : 0;
-      clock.seek(frame);
-      canvas.width = tile.w;
-      canvas.height = tile.h;
-      const p = paramsFor(fullW, fullH);
-      p.viewport = [tile.w, tile.h];
-      // Tiles are top-left down; gl_FragCoord counts from the bottom.
-      p.tileOrigin = glTileOrigin(tile, fullH);
-      renderer.reset();
-      for (let i = 0; i < draws; i++) renderer.accumulate(p, applyAll);
-      // The resolve pass dithers, and its dither is keyed on the absolute
-      // pixel — so it needs the same origin the artwork pass got.
-      buildBloom(p);
-      renderer.present(tile.w, tile.h, p.tileOrigin);
-      return Array.from(renderer.readPixels(tile.w, tile.h));
+      stage.show(sampleTile('renderTile', fullW, fullH, tile, frame, draws, spp));
+      return Array.from(stage.renderer.readPixels(tile.w, tile.h));
     },
     /** The same tile at 16 bits. Shares every step but the final quantisation. */
     renderTile16(
@@ -564,31 +403,13 @@ const hook = {
       draws: number,
       spp: number,
     ) {
-      if (chain.length > 0 && simStep !== frame) {
-        throw new Error(
-          `renderTile16(frame ${frame}) but the simulation is at step ${simStep}; ` +
-            'call seekTo() before the tile loop',
-        );
-      }
-      builtins.paused = true;
-      builtins.spp = spp;
-      builtins.quality = draws * spp > 1 ? 1 : 0;
-      clock.seek(frame);
-      canvas.width = tile.w;
-      canvas.height = tile.h;
-      const p = paramsFor(fullW, fullH);
-      p.viewport = [tile.w, tile.h];
-      p.tileOrigin = glTileOrigin(tile, fullH);
-      renderer.reset();
-      for (let i = 0; i < draws; i++) renderer.accumulate(p, applyAll);
-      buildBloom(p);
-      return Array.from(renderer.readDeep(tile.w, tile.h, p.tileOrigin));
+      return Array.from(stage.deep(sampleTile('renderTile16', fullW, fullH, tile, frame, draws, spp)));
     },
     get samples() {
-      return renderer.samples;
+      return stage.samples;
     },
     get frame() {
-      return clock.frame;
+      return stage.frame;
     },
     get paused() {
       return builtins.paused;
@@ -605,7 +426,7 @@ const hook = {
      * the comparison has to know what it is looking at rather than assume.
      */
     glInfo() {
-      const gl = renderer.gl;
+      const { gl, format } = stage.renderer;
       const dbg = gl.getExtension('WEBGL_debug_renderer_info');
       return {
         renderer: String(gl.getParameter(gl.RENDERER)),
@@ -614,37 +435,37 @@ const hook = {
         unmasked: dbg
           ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))
           : null,
-        format: renderer.format.name,
+        format: format.name,
       };
     },
     get pieces() {
       return PIECES.map((p) => p.id);
     },
     get passes() {
-      return chain.ids;
+      return stage.chain.ids;
     },
     resetSim() {
-      simSeek(canvas.width, canvas.height, clock.frame);
+      stage.seek(canvas.width, canvas.height, stage.frame);
     },
     get simStep() {
-      return simStep;
+      return stage.stateful ? stage.frame : 0;
     },
     /** Tests drive rendering explicitly; the RAF loop would race with them. */
     stopLoop() {
       looping = false;
     },
     get format() {
-      return renderer.format.name;
+      return stage.renderer.format.name;
     },
     setParam(name: string, value: number | number[] | boolean) {
       store.set(name, value);
     },
     passState(id: string) {
-      const st = chain.readState(id);
+      const st = stage.chain.readState(id);
       return { width: st.width, height: st.height, data: Array.from(st.data) };
     },
     setPassSize(id: string, size: number | null) {
-      chain.setSize(id, size);
+      stage.chain.setSize(id, size);
     },
     snapshot() {
       return store.snapshot();
@@ -673,7 +494,7 @@ const hook = {
       return canvas.toDataURL('image/png');
     },
     get ok() {
-      return renderer.ready && overlay.hidden;
+      return stage.renderer.ready && overlay.hidden;
     },
     get error() {
       return overlay.textContent;

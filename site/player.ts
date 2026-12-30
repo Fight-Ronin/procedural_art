@@ -5,18 +5,13 @@
  * uFullRes / uTileOrigin pair the tiled exporter uses. An open strip is
  * therefore a crop of the full-screen picture, entering a piece changes no
  * pixel, and zooming in renders the piece at that depth instead of enlarging it.
+ *
+ * How a piece runs is visualization/stage.ts, shared with the exporter. What is
+ * here is what a visitor's device can afford, and what the visitor looks at.
  */
-import bloomShader from 'virtual:pa-bloom';
-import resolveShader from 'virtual:pa-resolve';
-import { Bloom } from '../visualization/gl/bloom.ts';
-import { deviceCaps, whyRefused } from '../visualization/gl/capability.ts';
-import { VERT, type ShaderModule } from '../visualization/gl/program.ts';
-import { Renderer, defaultParams, type RenderParams } from '../visualization/gl/renderer.ts';
-import { POINT_FRAGMENT } from '../visualization/build/preamble.ts';
-import { PassChain } from '../visualization/graph/chain.ts';
-import { ParamStore, type Snapshot } from '../visualization/params/store.ts';
-import { bloomSetup, type Piece } from '../visualization/piece.ts';
-import { Clock } from '../visualization/time/clock.ts';
+import type { Snapshot } from '../visualization/params/store.ts';
+import type { Piece } from '../visualization/piece.ts';
+import { RefusedError, Stage, type View } from '../visualization/stage.ts';
 
 /**
  * What one displayed frame is allowed to cost, cheapest first; climbed while
@@ -62,9 +57,6 @@ const poster = (p: Piece | null) => (p?.meta as { poster?: { frame?: number; see
 
 export class Player {
   readonly canvas = document.createElement('canvas');
-  store = new ParamStore([]);
-  piece: Piece | null = null;
-  seed = 0;
   playing = true;
   /** Zoom, and the offset of the view centre in stage pixels at zoom 1 (y up). */
   view = { z: 1, x: 0, y: 0 };
@@ -84,10 +76,7 @@ export class Player {
   /** Skip that growth: for a visitor who asked for less motion. */
   grownAtOnce = false;
 
-  private r = new Renderer(this.canvas);
-  private chain = new PassChain(this.r.gl);
-  private bloom = new Bloom(this.r.gl, this.r.quadVao);
-  private clock = new Clock(60);
+  private run = new Stage(this.canvas);
   private ladder = LADDER;
   private level = START;
   private ceiling = LADDER.length - 1;
@@ -99,63 +88,29 @@ export class Player {
   private fast = 0;
   private carry = 0;
   private lastSig = '';
-  private bloomKey = '';
-  private step = 0;
   /** Steps taken while playing: how far a piece that develops has grown. */
   private grown = 0;
   /** Chain steps since the picture last changed for any reason but more light. */
   private fresh = 0;
   private framing = '';
 
-  constructor() {
-    this.r.setResolve(resolveShader);
-    this.bloom.setShader(bloomShader);
-  }
-
-  get frame() { return this.clock.frame; }
-  get stateful() { return this.chain.length > 0; }
-  get finished() { return this.develop ? this.grown >= this.develop : this.step >= this.end; }
-
-  /** Let the driver compile off-thread where it can; the real link then hits its cache. */
-  private async warmUp(piece: Piece, alive: () => boolean): Promise<void> {
-    const gl = this.r.gl;
-    const ext = gl.getExtension('KHR_parallel_shader_compile');
-    if (!ext) return;
-    const make = (vs: string, fs: string) => {
-      const p = gl.createProgram()!;
-      for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-        const sh = gl.createShader(t)!;
-        gl.shaderSource(sh, s); gl.compileShader(sh); gl.attachShader(p, sh); gl.deleteShader(sh);
-      }
-      gl.linkProgram(p);
-      return p;
-    };
-    const mods: [ShaderModule, boolean][] = [[piece.shader, false],
-      ...piece.passes.map((p) => [p.shader, p.kind === 'points'] as [ShaderModule, boolean])];
-    const programs = mods.map(([m, pts]) => (pts ? make(m.code, POINT_FRAGMENT) : make(VERT, m.code)));
-    programs.push(...piece.meshes.map((m) => make(m.vert.code, m.frag.code)));
-    while (alive() && programs.some((p) => !gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR))) {
-      await new Promise((f) => setTimeout(f, 30));
-    }
-    programs.forEach((p) => gl.deleteProgram(p));
-  }
+  get store() { return this.run.store; }
+  get piece() { return this.run.piece; }
+  get seed() { return this.run.seed; }
+  set seed(n: number) { this.run.seed = n; }
+  get frame() { return this.run.frame; }
+  get stateful() { return this.run.stateful; }
+  get finished() { return this.develop ? this.grown >= this.develop : this.stateful && this.frame >= this.end; }
 
   async load(piece: Piece, alive: () => boolean): Promise<boolean> {
-    const refusal = whyRefused({ passes: piece.passes, meshes: piece.meshes, precision: piece.meta.precision },
-      deviceCaps(this.r.gl, this.r.format));
-    if (refusal) throw new Error(refusal);
-    await this.warmUp(piece, alive);
+    const why = this.run.refusal(piece);
+    if (why) throw new RefusedError(why);
+    await this.run.warm(piece, alive);
     if (!alive()) return false;
-    this.r.setShader(piece.shader);
-    this.r.meshes.setMeshes(piece.meshes);
-    this.chain.setPasses(piece.passes, piece.meta.lockstep === true);
-    this.store = new ParamStore(piece.params);
-    const cfg = bloomSetup(piece.meta.display);
-    this.bloom.size = cfg.size;
-    this.bloom.iterations = cfg.iterations;
-    this.piece = piece;
+    this.run.load(piece);
     this.seed = poster(piece)?.seed ?? 0;
-    this.ladder = this.chain.solid ? VOLUME_LADDER : this.chain.parts > 1 ? SIM_LADDER : LADDER;
+    const { chain } = this.run;
+    this.ladder = chain.solid ? VOLUME_LADDER : chain.parts > 1 ? SIM_LADDER : LADDER;
     this.level = START; this.ceiling = this.ladder.length - 1;
     this.patience = 300; this.age = 0; this.slow = 0; this.fast = 0;
     this.view = { z: 1, x: 0, y: 0 };
@@ -164,41 +119,34 @@ export class Player {
   }
 
   restart(): void {
-    this.step = 0;
     this.grown = 0;
     this.fresh = 0;
     this.carry = 0;
     this.lastSig = '';
-    if (!this.stateful) { this.clock.seek(poster(this.piece)?.frame ?? 0); return; }
-    this.clock.seek(0);
-    this.chain.resize(...this.stage);
-    this.chain.reset();
-    this.chain.seed(this.sim(), this.feed);
+    this.hold();
+    this.run.seek(...this.stage, this.stateful ? 0 : poster(this.piece)?.frame ?? 0);
   }
 
-  private sim() {
-    return { time: this.step / 60, frame: this.step, seed: this.seed, quality: 1,
-      mouse: [0, 0, 0, 0] as [number, number, number, number] };
+  /** Stop the growth of a piece that develops, and not its light. */
+  private hold(): void {
+    this.run.held = {};
+    if (this.develop && !this.playing) this.run.held.uPace = 0;
+    if (this.develop && this.grownAtOnce) this.run.held.uLife = 0;
   }
-
-  private feed = (u: import('../visualization/gl/program.ts').Uniforms) => {
-    this.store.apply(u);
-    if (this.develop && !this.playing) u.float('uPace', 0);
-    if (this.develop && this.grownAtOnce) u.float('uLife', 0);
-  };
 
   private ready(): void {
-    if (this.chain.resize(...this.stage) || this.chain.needsInit) this.restart();
+    if (this.run.fit(...this.stage)) this.restart();
+    this.hold();
   }
 
   /** Whole steps. */
   advance(n: number): void {
     if (this.stateful) {
       this.ready();
-      n = Math.min(n, this.end - this.step);
-      for (let i = 0; i < n; i++) { this.chain.step(this.sim(), this.feed); this.step++; this.grown++; }
+      n = Math.max(0, Math.min(n, this.end - this.frame));
+      this.grown += n;
     }
-    if (n > 0) this.clock.advance(n);
+    this.run.advance(n);
   }
 
   /**
@@ -206,7 +154,7 @@ export class Player {
    * frame. A simulation is never asked for more than one 60 Hz frame's worth:
    * making up for a late frame is what makes the next one later still.
    */
-  private run(ms: number): void {
+  private work(ms: number): void {
     if (!this.stateful) {
       this.carry += Math.min(ms, 100) * 0.06;
       const n = Math.floor(this.carry);
@@ -215,10 +163,10 @@ export class Player {
       return;
     }
     this.ready();
-    const parts = this.chain.parts;
+    const { chain } = this.run, { parts } = chain;
     // A volume steps 30 times a second, or once a frame where frames come slower than
     // 45: at 40 it would otherwise skip one in four, which shows more than the speed does.
-    if (this.chain.solid) {
+    if (chain.solid) {
       this.carry += ms * 0.03;
       if (this.carry < 0.66) return;
       this.carry = 1;
@@ -228,10 +176,10 @@ export class Player {
     let n = parts > 1 ? 2 * Math.floor(this.carry / 2) : Math.floor(this.carry);
     this.carry -= n;
     while (n > 0 && (this.develop || !this.finished)) {
-      const before = this.chain.partial;
-      const done = this.chain.step(this.sim(), this.feed, n);
-      n -= parts > 1 ? (done ? parts : this.chain.partial) - before : 1;
-      if (done) { this.step++; if (this.playing) this.grown++; this.clock.advance(1); }
+      const before = chain.partial;
+      const done = this.run.step(n);
+      n -= parts > 1 ? (done ? parts : chain.partial) - before : 1;
+      if (done && this.playing) this.grown++;
     }
   }
 
@@ -241,7 +189,7 @@ export class Player {
   private govern(ms: number): void {
     this.age += ms;
     if (this.age < 600) return;
-    const [late, early] = this.chain.solid ? [40, 29] : [27, 19];
+    const [late, early] = this.run.chain.solid ? [40, 29] : [27, 19];
     if (ms > late) { this.slow++; this.fast = 0; } else if (ms < early) { this.fast++; this.slow = Math.max(0, this.slow - 1); }
     if (this.slow > (ms > 80 ? 2 : 8) && this.level > 0) {
       this.ceiling = Math.max(0, this.level - 1); this.level = ms > 80 ? Math.max(0, this.level - 2) : this.level - 1;
@@ -262,11 +210,11 @@ export class Player {
     if (moving) {
       this.fresh = 0;
       this.govern(ms);
-      this.run(ms);
+      this.work(ms);
     } else if (developing) {
       if (busy) { this.govern(ms); this.fresh = 0; }
-      if (this.fresh < DEVELOP_TO) { this.run(ms); this.fresh++; }
-    } else if (this.stateful && this.chain.needsInit) this.restart();
+      if (this.fresh < DEVELOP_TO) { this.work(ms); this.fresh++; }
+    } else if (this.stateful && this.run.chain.needsInit) this.restart();
 
     const dpr = Math.min(devicePixelRatio || 1, 2);
     const still = !moving && !busy && (!developing || this.fresh > SETTLE), rung = this.ladder[this.level];
@@ -276,43 +224,26 @@ export class Player {
     const W = Math.round(this.stage[0] * s * z), H = Math.round(this.stage[1] * s * z);
     const even = (v: number) => 2 * Math.round(v / 2);
 
-    const p: RenderParams = defaultParams(w, h);
-    p.fullRes = [W, H];
-    p.tileOrigin = [even(W / 2 + x * s * z - w / 2), even(H / 2 + y * s * z - h / 2)];
-    p.time = this.clock.time; p.frame = this.clock.frame; p.seed = this.seed; p.quality = still || this.fine ? 1 : this.develop ? 0 : rung.quality;
-    p.spp = this.strata * (still ? 1 : rung.spp);
-
-    const sig = [w, h, W, p.tileOrigin, still && developing ? '' : p.frame, this.chain.partial, this.seed, this.store.revision, p.spp, p.quality].join();
-    if (sig !== this.lastSig) { this.r.reset(); this.lastSig = sig; }
-    else if (this.r.samples >= (this.chain.solid ? 32 : REFINE_TO)) return;
-    // What the picture reads of a volume, if the state, the lamp or a knob has moved since.
-    this.chain.settle(p, this.store.revision, this.feed);
-
-    const apply = (u: import('../visualization/gl/program.ts').Uniforms) => {
-      this.store.apply(u);
-      this.chain.bind(u, this.piece!.shader.buffers, 1);
-    };
-    this.r.displayExposure = (this.store.get('uDisplayExposure') as number) ?? 0;
-    this.r.displayTonemap = (this.store.get('uDisplayTonemap') as number) ?? 1;
-    this.r.bloomStrength = (this.store.get('uBloomStrength') as number) ?? 0;
-    this.r.outputRes = [W, H];
-    this.r.bloomTex = null;
-    this.r.accumulate(p, apply);
-    if (still && developing && this.r.samples < CLEAN && this.canvas.width > 2) return;
-    if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
-    if (this.r.bloomStrength > 0) {
-      this.bloom.resize(...this.stage);
+    const v: View = {
+      full: [W, H], size: [w, h], shape: this.stage,
+      origin: [even(W / 2 + x * s * z - w / 2), even(H / 2 + y * s * z - h / 2)],
+      spp: this.strata * (still ? 1 : rung.spp),
+      quality: still || this.fine ? 1 : this.develop ? 0 : rung.quality,
       // The halo is the whole picture drawn again, small. At one sample it is still
       // blurred over thousands of them; at four it cost more than a coarse picture.
-      this.bloom.spp = still ? 4 : rung.scale < 1 ? 1 : 2;
-      const key = [this.piece.id, still && developing ? -1 - (this.r.samples >> 5) : p.frame, this.chain.partial, this.seed, this.store.revision, this.stage, p.quality, this.bloom.spp].join();
-      if (key !== this.bloomKey) {
-        this.bloomKey = key;
-        this.bloom.build((bw, bh, fbo, spp) => this.r.drawFrameInto(fbo, bw, bh, p, spp, apply),
-          (this.store.get('uBloomThreshold') as number) ?? 1);
-      }
-      this.r.bloomTex = this.bloom.texture;
-    }
-    this.r.present(w, h, p.tileOrigin);
+      // At rest it is the exporter's, so that the picture is too.
+      haloSpp: still ? undefined : rung.scale < 1 ? 1 : 2,
+    };
+
+    const { run } = this;
+    const sig = [w, h, W, v.origin, still && developing ? '' : this.frame, run.chain.partial, this.seed, this.store.revision, v.spp, v.quality].join();
+    if (sig !== this.lastSig) { run.reset(); this.lastSig = sig; }
+    else if (run.samples >= (run.chain.solid ? 32 : REFINE_TO)) return;
+
+    run.sample(v);
+    if (still && developing && run.samples < CLEAN && this.canvas.width > 2) return;
+    if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
+    if (still && developing) v.haloKey = `grown ${run.samples >> 5}`;
+    run.show(v);
   }
 }
