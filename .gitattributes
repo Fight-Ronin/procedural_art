@@ -12,7 +12,8 @@
 # file in the tree carries CRLF.
 * text=auto eol=lf
 
-# Reference and thumbnail images are compared byte for byte. Never touch them.
+# Reference images are compared byte for byte. Never touch a picture.
 *.png binary
 *.jpg binary
+*.webp binary
 *.mp4 binary

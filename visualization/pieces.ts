@@ -15,7 +15,6 @@
  * directory must satisfy, and the refusals when it does not, live in
  * `piece.ts` so they can be tested without a browser.
  */
-import { dirOf, METAS_BY_DIR } from './catalog.ts';
 import { buildPiece, type Piece, type ShaderModule } from './piece.ts';
 
 export { buildPiece } from './piece.ts';
@@ -25,12 +24,15 @@ export type { PassConfig, Piece, PieceMeta } from './piece.ts';
 // only buy an await and a loading state. Vite resolves the glob at build time,
 // and .frag still goes through the GLSL plugin exactly as a named import would —
 // including the watcher registration that hot-reloads a piece when a basics/
-// file it includes is edited. The metadata comes from catalog.ts, so the gallery
-// and the viewer discover artwork/ once rather than twice.
+// file it includes is edited.
+const METAS = import.meta.glob<{ default: unknown }>('../artwork/*/meta.json', { eager: true });
 const SHADERS = import.meta.glob<{ default: ShaderModule }>(
   ['../artwork/*/*.frag', '../artwork/*/*.vert'],
   { eager: true },
 );
+
+/** `../artwork/003-coalesce/meta.json` -> `003-coalesce`. */
+const dirOf = (key: string): string => key.split('/')[2];
 
 function discover(): Piece[] {
   const byDir = new Map<string, { meta?: unknown; files: Record<string, ShaderModule> }>();
@@ -39,7 +41,7 @@ function discover(): Piece[] {
     if (!e) byDir.set(dir, (e = { files: {} }));
     return e;
   };
-  for (const [dir, meta] of Object.entries(METAS_BY_DIR)) entry(dir).meta = meta;
+  for (const [key, mod] of Object.entries(METAS)) entry(dirOf(key)).meta = mod.default;
   for (const [key, mod] of Object.entries(SHADERS)) {
     entry(dirOf(key)).files[key.split('/').pop() as string] = mod.default;
   }

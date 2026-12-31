@@ -5,7 +5,7 @@ import type { SiteConfig } from '../visualization/live.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const METAS = import.meta.glob<{ default: PieceMeta }>('../artwork/*/meta.json', { eager: true });
-const STILLS = import.meta.glob<string>('./stills/*.webp', { eager: true, query: '?url', import: 'default' });
+const POSTERS = import.meta.glob<string>('../artwork/*/poster.webp', { eager: true, query: '?url', import: 'default' });
 // Lazy: a visitor downloads a piece's shaders when they open that piece.
 const SHADERS = import.meta.glob<{ default: ShaderModule }>(['../artwork/*/*.frag', '../artwork/*/*.vert']);
 
@@ -22,16 +22,19 @@ const wall = $('wall'), run = $('run'), film = $('film'), bar = $('bar'), foot =
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const portrait = matchMedia('(max-width: 760px)');
 
-// A piece goes on the wall once its meta.json has a `site` block; one still being built stays off.
+// A piece goes on the wall once its meta.json has a `site` block. One still being
+// built hangs only on the wall of whoever is building it, to be seen among the rest.
+const DRAFT: SiteConfig | undefined = import.meta.env.DEV
+  ? { ground: '#000000', ink: '#ffffff', about: 'A draft: its meta.json has no site block, so the public wall leaves it out.', knobs: [] } : undefined;
 const strips: Strip[] = Object.entries(METAS).flatMap(([key, mod]) => {
-  const meta = mod.default, room = meta.site;
+  const meta = mod.default, room = meta.site ?? DRAFT;
   if (!room) return [];
   const dir = key.split('/')[2];
   const el = document.createElement('a'), pic = document.createElement('span');
   const img = new Image(), name = document.createElement('span'), word = document.createElement('b');
   el.className = 'strip'; pic.className = 'pic'; name.className = 'name';
   el.href = `#${meta.slug ?? dir.slice(4)}`; word.textContent = meta.title;
-  img.src = STILLS[`./stills/${meta.id}.webp`] ?? ''; img.alt = ''; img.draggable = false;
+  img.src = POSTERS[`../artwork/${dir}/poster.webp`] ?? ''; img.alt = ''; img.draggable = false;
   pic.style.setProperty('--g', room.ground);
   pic.style.setProperty('--still', `url("${img.src}")`);
   pic.append(img); name.append(word); el.append(pic, name);

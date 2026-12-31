@@ -62,7 +62,9 @@
   "precision": "float32",
   "poster": {
     "frame": 60,
-    "seed": 16
+    "seed": 16,
+    "draws": 8,
+    "spp": 8
   },
   "run": {
     "warm": 3,
@@ -73,10 +75,6 @@
     "width": 3200,
     "height": 3200,
     "spp": 64
-  },
-  "thumb": {
-    "draws": 8,
-    "spp": 8
   },
   "ref": {
     "size": 120,

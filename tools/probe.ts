@@ -135,7 +135,7 @@ function source(p: ProbeSource, mark: number): string {
  *
  * The directory is removed in a finally, and its id is outside the range real
  * artwork uses, so a crash leaves something loud rather than something that
- * quietly joins the gallery.
+ * quietly joins the collection.
  */
 export async function runProbe(s: Session, p: ProbeSource, size: number): Promise<Image> {
   const id = `9${String(probeSeq++ % 100).padStart(2, '0')}`;

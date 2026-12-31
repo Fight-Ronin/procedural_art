@@ -32,7 +32,9 @@
   },
   "poster": {
     "frame": 0,
-    "seed": 0
+    "seed": 0,
+    "draws": 4,
+    "spp": 4
   },
   "video": {
     "seconds": 24,
@@ -112,9 +114,5 @@
     "spp": 2,
     "frame": 0,
     "seed": 0
-  },
-  "thumb": {
-    "draws": 4,
-    "spp": 4
   }
 }

@@ -40,7 +40,9 @@
   "lockstep": true,
   "poster": {
     "frame": 420,
-    "seed": 6
+    "seed": 6,
+    "draws": 2,
+    "spp": 4
   },
   "run": {
     "finishes": true,
@@ -53,10 +55,6 @@
   "still": {
     "width": 4000,
     "height": 4000,
-    "spp": 4
-  },
-  "thumb": {
-    "draws": 2,
     "spp": 4
   },
   "ref": {

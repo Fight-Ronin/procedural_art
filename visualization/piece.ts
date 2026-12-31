@@ -127,13 +127,17 @@ export interface PieceMeta {
    *
    * Deliberately NOT used by `tools/ref.ts`. A reference image is a regression
    * detector for the shader as written, so it stays pinned to the declared
-   * defaults; a thumbnail is presentation, so it follows the piece's chosen
+   * defaults; a poster is presentation, so it follows the piece's chosen
    * look. Tying the reference to a preset would mean re-approving every
    * reference whenever a look was re-captured.
    */
   preset?: string;
-  /** The moment the piece is shown at: its thumbnail, and where a live page starts. */
-  poster?: { frame?: number; seed?: number };
+  /**
+   * The moment the piece is shown at. `poster.webp` beside this file is a picture
+   * of it (`npm run poster`), and a live page starts from its seed. `draws` and
+   * `spp` are what that picture costs: a volume does not need a field's samples.
+   */
+  poster?: { frame?: number; seed?: number; draws?: number; spp?: number };
   /** How it runs, wherever it runs (live.ts). */
   run?: RunConfig;
   /** How it hangs on the public page. Without this block it does not (live.ts). */

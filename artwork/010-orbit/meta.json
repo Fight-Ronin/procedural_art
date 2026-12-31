@@ -38,7 +38,9 @@
   ],
   "poster": {
     "frame": 120,
-    "seed": 0
+    "seed": 0,
+    "draws": 2,
+    "spp": 2
   },
   "run": {
     "warm": 40
@@ -51,10 +53,6 @@
     "width": 3000,
     "height": 3000,
     "spp": 8
-  },
-  "thumb": {
-    "draws": 2,
-    "spp": 2
   },
   "presets": [
     {

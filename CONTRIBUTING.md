@@ -69,6 +69,7 @@ artwork/00X-<slug>/
   main.frag       required; defines mainImage(out vec4, in vec2)
   meta.json       title, date, tags, poster/still/video settings, `run`, `site`
   README.md       the idea, the maths, and what did not work
+  poster.webp     generated; the picture the wall shows
   ref.png         golden image for regression
   out/            gitignored
 ```
@@ -457,8 +458,12 @@ duplicate pass id, and an image pass that is a buffer. Those refusals replace
 compile errors that hand-written imports used to give for free; they are the
 reason discovery is safe.
 
-Then `npm run thumbs -- <id>` writes the committed `thumb.png` the gallery
-shows, at the piece's own `poster` frame and aspect.
+While it is being built the piece hangs on the local wall (`npm run site`) as a
+draft. To hang it on the public one, give its `meta.json` a `site` block and run
+`npm run poster -- <id>`, which writes the committed `poster.webp`: a square
+picture of the piece's own `poster` frame and seed, seen until the piece itself
+is running. `test/site.test.ts` fails on a piece that has the one and not the
+other.
 
 ## The reproducibility tension
 
@@ -583,11 +588,11 @@ one command and the repo is already prepared for it — `.gitignore` covers
 git add -A && git commit -m "..."
 ```
 
-What that takes in today is about 175 files and 4.8 MB, three quarters of it the
-committed `thumb.png` and `ref.png` — which belong in the piece directories on
-purpose, since they are the regression net and the gallery, not renders. Nothing
-else large is untracked. Check that it stays that way: a stray 4000px export
-inside a piece directory rather than under its `out/` would sail straight in.
+Most of what that takes in by size is the committed `poster.webp` and `ref.png`,
+which belong in the piece directories on purpose: they are the wall and the
+regression net, not renders. Nothing else large is untracked. Check that it
+stays that way: a stray 4000px export inside a piece directory rather than under
+its `out/` would sail straight in.
 
 **Two sessions on one tree is the case to plan for**, because it is now the
 normal case. Two rules make it survivable:

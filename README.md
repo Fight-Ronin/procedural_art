@@ -13,10 +13,11 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5173/gallery.html> to browse the collection. The root
-page opens the viewer directly.
+That is the studio: one piece on a full window, with every parameter exposed.
+`npm run site` opens the wall, as the public sees it, with pieces still being
+built hanging among the rest.
 
-Viewer controls: `space` pause, `←` / `→` step, `r` reseed, `0` rewind, and
+Studio controls: `space` pause, `←` / `→` step, `r` reseed, `0` rewind, and
 `h` toggle the parameter panel.
 
 ## How the repo fits together
@@ -35,11 +36,11 @@ shared library reusable and lets new pieces appear without a registry.
 
 | Path | Purpose |
 | --- | --- |
-| `artwork/` | shaders, metadata, thumbnails, and reference renders |
+| `artwork/` | shaders, metadata, posters, and reference renders |
 | `basics/` | reusable GLSL for noise, SDFs, shading, optics, colour, and sampling |
-| `visualization/` | discovery, WebGL rendering (`stage.ts` runs a piece), parameters, gallery, and export |
+| `visualization/` | discovery, WebGL rendering (`stage.ts` runs a piece), parameters, and export |
 | `site/` | the public page, on the same `stage.ts` |
-| `tools/` | render, video, thumbnail, reference, and diagnostic CLIs |
+| `tools/` | render, video, poster, reference, and diagnostic CLIs |
 | `test/` | shader, runtime, render, and architecture checks |
 
 ## The pieces
@@ -70,8 +71,8 @@ shared library reusable and lets new pieces appear without a registry.
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | start the local gallery and viewer |
-| `npm run site` | open the public page locally |
+| `npm run dev` | start the studio |
+| `npm run site` | open the wall locally, drafts included |
 | `npm run site:build` | build it into `dist-site/`; every push to `main` does this and deploys it |
 | `npm run verify` | typecheck and run the full test suite |
 | `npm test -- render` | run one test suite |
@@ -81,7 +82,7 @@ shared library reusable and lets new pieces appear without a registry.
 | `npm run video -- 003 --resume` | resume an interrupted sequence |
 | `npm run sheet -- 007 uScale=6,9,13 uEmpty=0.12,0.28,0.45` | make a parameter contact sheet |
 | `npm run ladder -- 001` | check brightness across output sizes |
-| `npm run thumbs` | generate missing gallery thumbnails |
+| `npm run poster` | render the posters that are missing (`-- 003 --force` to redo one) |
 | `npm run ref` | regenerate golden references after an intentional visual change |
 
 ## Adding a piece
@@ -92,7 +93,7 @@ Create a numbered directory:
 artwork/018-name/
   main.frag    # defines mainImage(out vec4, in vec2)
   meta.json    # identity, tags, poster, display, video, and how it runs and hangs on the site
-  thumb.png    # generated gallery image
+  poster.webp  # generated: what hangs on the wall
   ref.png      # golden regression image
 ```
 

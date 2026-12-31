@@ -37,8 +37,8 @@ interface PresetMeta {
    * The look every headless renderer uses unless `--preset` overrides it.
    *
    * One field rather than one per output block. A person who has just found a
-   * good look should not have to remember to name it in `still`, `poster`,
-   * `video` and `thumb` separately — the overwhelmingly common case is that a
+   * good look should not have to remember to name it in `still`, `poster`
+   * and `video` separately — the overwhelmingly common case is that a
    * piece has one canonical appearance, and the CLI flag covers the rest.
    */
   preset?: string;

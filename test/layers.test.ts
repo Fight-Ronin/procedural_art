@@ -193,7 +193,7 @@ const sources = new Map(glsl.map((f) => [f, code(readFileSync(f, 'utf8'))]));
 // --- artwork/ is GLSL and JSON ----------------------------------------------
 {
   const files = walk(path.join(ROOT, 'artwork'));
-  const ALLOWED = new Set(['.glsl', '.frag', '.vert', '.json', '.png', '.md']);
+  const ALLOWED = new Set(['.glsl', '.frag', '.vert', '.json', '.png', '.webp', '.md']);
   const bad = files.filter((f) => !ALLOWED.has(path.extname(f))).map(rel);
   check('artwork/ contains only shaders, metadata and images', bad.length === 0,
     bad.join('; ') || `${files.length} files, extensions ${[...ALLOWED].join(' ')}`);
@@ -314,7 +314,7 @@ const sources = new Map(glsl.map((f) => [f, code(readFileSync(f, 'utf8'))]));
 // directory it rendered itself. A CRLF committed today is that bug arriving
 // later, on someone else's machine, with a misleading message.
 {
-  const SRC = ['basics', 'visualization', 'tools', 'test', 'artwork'];
+  const SRC = ['basics', 'visualization', 'site', 'tools', 'test', 'artwork'];
   const bad: string[] = [];
   for (const d of SRC) {
     for (const f of walk(path.join(ROOT, d))) {

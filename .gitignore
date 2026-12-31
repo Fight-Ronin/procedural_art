@@ -5,7 +5,7 @@ dist-site/
 .DS_Store
 
 # Renders. `out/` is where every export lands and a 4000px print is 30 MB, so it
-# does not travel with the repo — which is why `thumb.png` and `ref.png` sit in
+# does not travel with the repo — which is why `poster.webp` and `ref.png` sit in
 # the piece directory itself rather than in here.
 artwork/*/out/
 artwork/out/

@@ -193,7 +193,9 @@
   "precision": "float32",
   "poster": {
     "frame": 160,
-    "seed": 0
+    "seed": 0,
+    "draws": 2,
+    "spp": 4
   },
   "run": {
     "warm": 120
@@ -206,10 +208,6 @@
     "width": 3000,
     "height": 3000,
     "spp": 8
-  },
-  "thumb": {
-    "draws": 2,
-    "spp": 4
   },
   "ref": {
     "size": 96,

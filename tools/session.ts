@@ -31,8 +31,14 @@ export interface Session {
   close(): Promise<void>;
 }
 
-export async function launch(port = 5199): Promise<Session> {
-  const server = await createServer({ root: ROOT, server: { port }, logLevel: 'warn' });
+/** The public page's own Vite config, for launch(). */
+export const SITE = path.join(ROOT, 'vite.site.config.ts');
+
+/** The studio, unless another page's `config` is given: that one has no hook to open() for. */
+export async function launch(port = 5199, config?: string): Promise<Session> {
+  const server = await createServer({
+    ...(config ? { configFile: config } : { root: ROOT }), server: { port }, logLevel: 'warn',
+  });
   await server.listen();
 
   const browser = await chromium.launch({

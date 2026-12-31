@@ -64,7 +64,9 @@
   "precision": "float32",
   "poster": {
     "frame": 120,
-    "seed": 0
+    "seed": 0,
+    "draws": 1,
+    "spp": 1
   },
   "run": {
     "warm": 24
@@ -73,10 +75,6 @@
     "width": 5000,
     "height": 1400,
     "spp": 2
-  },
-  "thumb": {
-    "draws": 1,
-    "spp": 1
   },
   "notes": "Halos from ice crystals in a cirrus layer, on a horizon panorama: the sky, the cloud, three ranges of mountains and the sun hidden behind the highest of them.\n\nEvery arc is the density of photons that walked through a hexagonal prism — Snell and exact Fresnel at each face, the entry face chosen by projected area — and landed at the direction they left in. The orientation distribution is the subject: plates falling face-down draw the parhelia and the parhelic circle, columns falling axis-horizontal draw the tangent arcs, and how steadily they fall (uTiltLog) decides whether the arcs stay sharp or melt into the 22-degree halo. Each crystal is traced in its own local frame, so the parhelic circle sags toward the canvas edges where the far layer's vertical leans away.\n\nOne atmosphere for everything: the sky is single scattering along the line of sight at eight wavelengths, the halo's photons carry the same air's transmittance at their own wavelengths, and the cloud takes out of the beam exactly what it puts into the halo (delta-scaled, with the forward peak left in the beam). The mountains are specified by the angle each range subtends, and cast their shadows into the air.\n\nThe accumulated field's alpha is an estimator, not a brightness: the orientation-averaged cross-section per steradian, which test/halo.test.ts holds to Cauchy's quarter-surface.",
   "ref": {

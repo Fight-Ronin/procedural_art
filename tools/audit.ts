@@ -1,7 +1,7 @@
 /**
  * What every knob actually does, and what tonal range every piece actually uses.
  *
- *   npx tsx tools/audit.ts               # the whole gallery
+ *   npx tsx tools/audit.ts               # every piece
  *   npx tsx tools/audit.ts 001 004       # some of it
  *   npx tsx tools/audit.ts --size 96 --spp 2
  *
