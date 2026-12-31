@@ -15,6 +15,21 @@
     "scatter",
     "stateful"
   ],
+  "site": {
+    "ground": "#050506",
+    "ink": "#e9ecf4",
+    "about": "Crystals growing through one white beam. Every colour on the floor is where a photon landed after the glass had bent it.",
+    "knobs": [
+      "uSpread|Dispersion",
+      "uBeam|Beam",
+      "uRipple|Ripple"
+    ],
+    "lamp": [
+      "uLightAz",
+      "uLightEl"
+    ],
+    "again": "Grow another"
+  },
   "passes": [
     {
       "id": "crystals",
@@ -48,6 +63,11 @@
   "poster": {
     "frame": 60,
     "seed": 16
+  },
+  "run": {
+    "warm": 3,
+    "develop": 480,
+    "sorts": 4
   },
   "still": {
     "width": 3200,

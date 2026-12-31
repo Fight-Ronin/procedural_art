@@ -67,7 +67,7 @@ frame. Prefer constructions that cannot degenerate — see
 ```
 artwork/00X-<slug>/
   main.frag       required; defines mainImage(out vec4, in vec2)
-  meta.json       title, date, tags, poster/still/video settings
+  meta.json       title, date, tags, poster/still/video settings, `run`, `site`
   README.md       the idea, the maths, and what did not work
   ref.png         golden image for regression
   out/            gitignored
@@ -75,6 +75,26 @@ artwork/00X-<slug>/
 
 No TypeScript in an artwork directory. If a piece seems to need some, that is a
 signal `visualization/` is missing a feature.
+
+**What a live page has to know about a piece is in its `meta.json`,** in two
+blocks (`visualization/live.ts`). No page may name a piece in its code;
+`test/layers.test.ts` looks.
+
+```json
+"run":  { "warm": 90, "strata": 5, "fine": true },
+"site": { "ground": "#07060d", "ink": "#a9f5cf", "about": "One or two sentences.",
+          "knobs": ["uEnergy|Electron energy", "uShear", "uRays"] }
+```
+
+- **`run` is how it runs**, wherever it runs. `warm`: steps before there is a
+  picture. `finishes`: it is done at `poster.frame`. `develop`: growth ends at
+  this step and light goes on collecting. `strata`: samples come in multiples of
+  this, which `render`, `video` and `sheet` respect too. `regrow`: parameters set
+  the start. `fine`: `uQuality` changes the picture. `sorts`: `seed % sorts` is a
+  kind.
+- **`site` is how it hangs** on the public page, and without it the piece does
+  not. Besides the four above: `lamp`, two angles a drag moves; `deep`, the
+  deepest zoom; `again`, the words on the button that starts it over.
 
 **Write in art space.** Start from `artCoord(fragCoord)`. Never write a literal
 pixel count.

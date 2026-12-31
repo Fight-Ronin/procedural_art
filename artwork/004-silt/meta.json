@@ -13,9 +13,22 @@
     "worley",
     "lic"
   ],
+  "site": {
+    "ground": "#2b2219",
+    "ink": "#e8dcc4",
+    "about": "A cell pattern smeared along a divergence-free flow until it reads as silt in moving water.",
+    "knobs": [
+      "uFlowScale",
+      "uFlowAmp|Flow",
+      "uCellScale|Cells"
+    ]
+  },
   "poster": {
     "frame": 0,
     "seed": 0
+  },
+  "run": {
+    "fine": true
   },
   "video": {
     "seconds": 16,

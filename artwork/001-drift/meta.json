@@ -12,9 +12,22 @@
     "domain-warp",
     "field"
   ],
+  "site": {
+    "ground": "#150d2b",
+    "ink": "#fdd59a",
+    "about": "Noise bent by noise. One layer displaces where the next is read, and contour lines trace the result.",
+    "knobs": [
+      "uWarp",
+      "uScale",
+      "uBands"
+    ]
+  },
   "poster": {
     "frame": 240,
     "seed": 0
+  },
+  "run": {
+    "fine": true
   },
   "video": {
     "seconds": 12,

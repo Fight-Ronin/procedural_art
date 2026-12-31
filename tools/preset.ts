@@ -43,6 +43,7 @@ interface PresetMeta {
    */
   preset?: string;
   presets?: Preset[];
+  run?: { strata?: number };
 }
 
 /** The literal `--preset` value meaning "the shader's declared defaults". */

@@ -18,6 +18,16 @@
     "emission",
     "hdr"
   ],
+  "site": {
+    "ground": "#050202",
+    "ink": "#ffb070",
+    "about": "A ring of gas that emits and absorbs its own light. The core is brighter than a screen can show.",
+    "knobs": [
+      "uMajor|Radius",
+      "uTwist",
+      "uFloor|Sparseness"
+    ]
+  },
   "poster": {
     "frame": 0,
     "seed": 0

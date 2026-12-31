@@ -53,7 +53,6 @@ const START = 3;
 const REFINE_TO = 256;
 /** For a piece lit by photons: steps before the slow picture starts, samples before it is shown, steps in all. */
 const SETTLE = 16, CLEAN = 14, DEVELOP_TO = 400;
-const poster = (p: Piece | null) => (p?.meta as { poster?: { frame?: number; seed?: number } } | undefined)?.poster;
 
 export class Player {
   readonly canvas = document.createElement('canvas');
@@ -64,8 +63,12 @@ export class Player {
   crop: [number, number] = [1, 1];
   /** Size of the picture relative to the stage, before any zoom by the visitor. */
   scale = 1;
+  /** The piece's own `run` block (visualization/live.ts), taken up in load(). */
+  warm = 0;
   end = Infinity;
   strata = 1;
+  sorts = 1;
+  regrow = false;
   fine = false;
   /**
    * For a piece that is lit by its own photons: the step its growth ends at, after
@@ -108,7 +111,12 @@ export class Player {
     await this.run.warm(piece, alive);
     if (!alive()) return false;
     this.run.load(piece);
-    this.seed = poster(piece)?.seed ?? 0;
+    const { run = {}, poster } = piece.meta;
+    this.warm = run.warm ?? 0; this.develop = run.develop ?? 0;
+    this.end = run.finishes ? poster?.frame ?? Infinity : Infinity;
+    this.strata = run.strata ?? 1; this.sorts = run.sorts ?? 1;
+    this.regrow = run.regrow ?? false; this.fine = run.fine ?? false;
+    this.seed = poster?.seed ?? 0;
     const { chain } = this.run;
     this.ladder = chain.solid ? VOLUME_LADDER : chain.parts > 1 ? SIM_LADDER : LADDER;
     this.level = START; this.ceiling = this.ladder.length - 1;
@@ -118,13 +126,20 @@ export class Player {
     return true;
   }
 
+  /** Begin again from another seed, and another kind where the piece has several. */
+  another(): void {
+    const { sorts } = this, kind = sorts > 1 ? (this.seed + 1 + Math.floor(Math.random() * (sorts - 1))) % sorts : 0;
+    this.seed = sorts * Math.floor(Math.random() * 1e6 / sorts) + kind;
+    this.restart();
+  }
+
   restart(): void {
     this.grown = 0;
     this.fresh = 0;
     this.carry = 0;
     this.lastSig = '';
     this.hold();
-    this.run.seek(...this.stage, this.stateful ? 0 : poster(this.piece)?.frame ?? 0);
+    this.run.seek(...this.stage, this.stateful ? 0 : this.piece?.meta.poster?.frame ?? 0);
   }
 
   /** Stop the growth of a piece that develops, and not its light. */

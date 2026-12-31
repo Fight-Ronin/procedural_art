@@ -13,6 +13,17 @@
     "rayleigh-taylor",
     "stateful"
   ],
+  "site": {
+    "ground": "#03070c",
+    "ink": "#7fe3ee",
+    "about": "A star explodes into uneven gas. The blue rim is the shock, the gold is the star, and the pupil is what the shock has not reached.",
+    "knobs": [
+      "uMass|Ejecta mass",
+      "uWall|Cloud wall",
+      "uContrast|Clouds"
+    ],
+    "again": "Another star"
+  },
   "passes": [
     { "id": "cells", "shader": "buffer-cells.frag", "size": 256, "substeps": 12 },
     { "id": "speed", "shader": "buffer-speed.frag", "size": 32, "substeps": 12 },
@@ -30,6 +41,10 @@
   "poster": {
     "frame": 420,
     "seed": 6
+  },
+  "run": {
+    "finishes": true,
+    "regrow": true
   },
   "video": {
     "seconds": 8,

@@ -16,6 +16,16 @@
     "stateful",
     "waves"
   ],
+  "site": {
+    "ground": "#2a2f31",
+    "ink": "#dfe9e6",
+    "about": "Sunlight through moving water, landing on a sloping floor. The bright lines are where rays pile up.",
+    "knobs": [
+      "uSwell|Swell",
+      "uFocus|Focus",
+      "uDisperse|Dispersion"
+    ]
+  },
   "passes": [
     {
       "id": "splat",
@@ -32,6 +42,9 @@
   "poster": {
     "frame": 120,
     "seed": 0
+  },
+  "run": {
+    "warm": 30
   },
   "still": {
     "width": 3000,

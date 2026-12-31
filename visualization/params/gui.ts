@@ -16,6 +16,8 @@ export interface Builtins {
 
 export interface Preset {
   name: string;
+  /** What the public page calls it, where the name with its dashes undone will not do. */
+  label?: string;
   values: Record<string, unknown>;
 }
 

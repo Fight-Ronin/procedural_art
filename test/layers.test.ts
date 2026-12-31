@@ -242,6 +242,22 @@ const sources = new Map(glsl.map((f) => [f, code(readFileSync(f, 'utf8'))]));
     bad.join('; ') || `${files.length} modules checked`);
 }
 
+// --- facts about one piece live with it --------------------------------------
+//
+// The public page once had a table keyed by piece, and three ids written into
+// its code besides. Whatever a page has to know about a piece is in that piece's
+// meta.json (visualization/live.ts), so no code names one.
+{
+  const files = [...walk(path.join(ROOT, 'visualization')), ...walk(path.join(ROOT, 'site'))]
+    .filter((f) => f.endsWith('.ts'));
+  const bad: string[] = [];
+  for (const f of files) {
+    const src = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    for (const m of src.matchAll(/(['"`])(\d{3})\1/g)) bad.push(`${rel(f)} names ${m[2]}`);
+  }
+  check('no page or runtime code names a piece', bad.length === 0, bad.join('; ') || `${files.length} modules checked`);
+}
+
 // --- closures handed to the browser -----------------------------------------
 //
 // `page.evaluate` does not send a function, it sends the function's SOURCE

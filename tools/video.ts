@@ -20,6 +20,7 @@ import { CODECS, ffmpegArgs, ffmpegCommand, evenSize, findFfmpeg, type Codec, ty
 import { fingerprint } from './fingerprint.ts';
 import { manifestConflicts, type Manifest } from './manifest.ts';
 import { chosenPreset, usePreset } from './preset.ts';
+import { wholeSamples } from './samples.ts';
 import { encodePng, type Image } from './png.ts';
 import { frameCount, renderSequence } from './sequence.ts';
 import { launch, ROOT } from './session.ts';
@@ -29,6 +30,7 @@ interface Meta {
   video?: { seconds?: number; fps?: number; width?: number; height?: number };
   still?: { width?: number; height?: number };
   passes?: unknown[];
+  run?: { strata?: number };
   preset?: string;
   presets?: { name: string; values: Record<string, unknown> }[];
 }
@@ -86,7 +88,7 @@ const [width, height] = evenSize(asked[0], asked[1]);
 
 const start = num('start', 0);
 const frames = num('frames', frameCount(seconds, fps));
-const spp = num('spp', 2);
+const spp = num('spp', wholeSamples(meta, 2));
 const draws = num('draws', 1);
 const tile = num('tile', 1024);
 const crf = flags.crf !== undefined ? Number(flags.crf) : undefined;

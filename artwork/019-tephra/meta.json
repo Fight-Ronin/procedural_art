@@ -14,6 +14,21 @@
     "monochrome",
     "stateful"
   ],
+  "site": {
+    "ground": "#050505",
+    "ink": "#e4dfd6",
+    "about": "Volcanic ash from above. The air is solved as a fluid, so the smoke rolls, tears and lets clean air in.",
+    "knobs": [
+      "uVent|Eruption",
+      "uThin|Thinning",
+      "uDetail|Grain"
+    ],
+    "lamp": [
+      "uLightAz",
+      "uLightEl"
+    ],
+    "deep": 6
+  },
   "volume": {
     "grid": [
       96,
@@ -179,6 +194,9 @@
   "poster": {
     "frame": 160,
     "seed": 0
+  },
+  "run": {
+    "warm": 120
   },
   "video": {
     "seconds": 8,

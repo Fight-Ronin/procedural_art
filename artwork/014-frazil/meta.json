@@ -13,6 +13,17 @@
     "dendrite",
     "stateful"
   ],
+  "site": {
+    "ground": "#0d1627",
+    "ink": "#cdeaf8",
+    "about": "Ice growing into undercooled water (Kobayashi, 1993). Each ring records the water it grew in.",
+    "knobs": [
+      "uK",
+      "uWobble",
+      "uAfterglow"
+    ],
+    "again": "Grow another"
+  },
   "passes": [
     {
       "id": "flux",
@@ -32,6 +43,9 @@
   "poster": {
     "frame": 560,
     "seed": 9
+  },
+  "run": {
+    "finishes": true
   },
   "video": {
     "seconds": 12,

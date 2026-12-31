@@ -13,9 +13,22 @@
     "glass",
     "dispersion"
   ],
+  "site": {
+    "ground": "#a3a9b6",
+    "ink": "#0c1a20",
+    "about": "Welded glass rings. Each wavelength refracts by its own amount, so the edges split into colour.",
+    "knobs": [
+      "uTwist",
+      "uSpread|Separation",
+      "uDisperse"
+    ]
+  },
   "poster": {
     "frame": 0,
     "seed": 0
+  },
+  "run": {
+    "strata": 5
   },
   "video": {
     "seconds": 20,

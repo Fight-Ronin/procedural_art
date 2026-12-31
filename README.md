@@ -91,7 +91,7 @@ Create a numbered directory:
 ```text
 artwork/018-name/
   main.frag    # defines mainImage(out vec4, in vec2)
-  meta.json    # identity, tags, poster, display, and optional video settings
+  meta.json    # identity, tags, poster, display, video, and how it runs and hangs on the site
   thumb.png    # generated gallery image
   ref.png      # golden regression image
 ```

@@ -14,6 +14,7 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { PA_TONEMAP, buildPiece, DIR_PATTERN, type ShaderModule } from '../visualization/piece.ts';
+import { wholeSamples } from '../tools/samples.ts';
 import { launch, ROOT } from '../tools/session.ts';
 import { check, note, section, throwsMessage } from './harness.ts';
 
@@ -249,6 +250,36 @@ await throwsMessage('two passes with the same id are refused',
                         { id: 'a', shader: 'buffer-a.frag' }] },
     { ...FILES, 'buffer-a.frag': shader('buffer') }),
   'share the id');
+
+// --- run and site ------------------------------------------------------------
+//
+// The two blocks a person writes by hand for a live page. A wrong one used to be
+// invisible: a misspelt knob was skipped, and the page had one slider fewer.
+{
+  const num = (name: string, kind = 'float') => ({ name, kind, label: name, min: 0, max: 1, def: 0 });
+  const has = (...params: object[]) => ({ 'main.frag': { ...shader('image'), params } as unknown as ShaderModule });
+  const site = { ground: '#0d1820', ink: '#cfe6ee', about: 'A lattice.', knobs: ['uA|Short', 'uN'] };
+  const sim = { passes: [{ id: 'a', shader: 'buffer-a.frag' }], poster: { frame: 90 } };
+  const files = { ...has(num('uA'), num('uN', 'int'), num('uC', 'color')), 'buffer-a.frag': shader('buffer') };
+  const build = (more: object) => buildPiece('004-lattice', { ...META, ...more }, files);
+
+  const p = build({ ...sim, site, run: { warm: 4, finishes: true, strata: 5 } });
+  check('a piece may say how it runs and how it hangs', p.meta.site?.knobs.length === 2 && p.meta.run?.warm === 4);
+  for (const [what, more, says] of [
+    ['a knob that names no parameter', { site: { ...site, knobs: ['uTypo'] } }, 'uTypo'],
+    ['a knob that is not a number', { site: { ...site, knobs: ['uC'] } }, 'uC'],
+    ['a lamp with one angle', { site: { ...site, lamp: ['uA'] } }, 'site.lamp'],
+    ['a colour that is not one', { site: { ...site, ink: 'white' } }, 'site.ink'],
+    ['a misspelt site key', { site: { ...site, depth: 3 } }, '"depth"'],
+    ['a misspelt run key', { run: { strat: 5 } }, '"strat"'],
+    ['a run key about a simulation the piece does not have', { run: { warm: 4 } }, 'run.warm'],
+    ['finishing with no frame to finish at', { ...sim, poster: undefined, run: { finishes: true } }, 'poster.frame'],
+    ['developing without the parameters that hold it', { ...sim, run: { develop: 9 } }, 'uPace and uLife'],
+  ] as const) await throwsMessage(`${what} is refused`, () => build(more), says);
+
+  check('sample counts are rounded up to whole strata',
+    [[1, 2], [5, 2], [5, 4], [5, 5], [5, 64]].map(([strata, n]) => wholeSamples({ run: { strata } }, n)).join() === '2,5,5,5,65');
+}
 
 // --- the real directories ----------------------------------------------------
 

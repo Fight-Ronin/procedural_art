@@ -10,6 +10,7 @@
 import type { MeshSpec } from './gl/mesh.ts';
 import type { VolumeConfig } from './gl/volume.ts';
 import type { PassSpec } from './graph/chain.ts';
+import { checkRun, checkSite, type RunConfig, type SiteConfig } from './live.ts';
 import type { Preset } from './params/gui.ts';
 import type { ParamSpec } from './params/schema.ts';
 
@@ -131,6 +132,12 @@ export interface PieceMeta {
    * reference whenever a look was re-captured.
    */
   preset?: string;
+  /** The moment the piece is shown at: its thumbnail, and where a live page starts. */
+  poster?: { frame?: number; seed?: number };
+  /** How it runs, wherever it runs (live.ts). */
+  run?: RunConfig;
+  /** How it hangs on the public page. Without this block it does not (live.ts). */
+  site?: SiteConfig;
   passes?: PassConfig[];
   /** The grid and the fields that `volume-*.frag` passes work on (gl/volume.ts). */
   volume?: VolumeConfig;
@@ -433,6 +440,17 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
     }
   }
 
+  // The artwork's own parameters first, so a piece's controls stay together
+  // and the two display rows land at the end of the panel where they belong.
+  const params = [
+    ...mergeParams([image, ...passes.map((p) => p.shader as ShaderModule),
+      ...meshes.flatMap((m) => [m.vert, m.frag] as ShaderModule[])]),
+    ...displayParams(where, meta.display),
+  ];
+  const facts = { params, stateful: passes.length > 0, poster: meta.poster };
+  if (meta.run) checkRun(where, meta.run, facts);
+  if (meta.site) checkSite(where, meta.site, facts);
+
   return {
     id: meta.id,
     title: meta.title,
@@ -441,12 +459,6 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
     meta,
     passes,
     meshes,
-    // The artwork's own parameters first, so a piece's controls stay together
-    // and the two display rows land at the end of the panel where they belong.
-    params: [
-      ...mergeParams([image, ...passes.map((p) => p.shader as ShaderModule),
-        ...meshes.flatMap((m) => [m.vert, m.frag] as ShaderModule[])]),
-      ...displayParams(where, meta.display),
-    ],
+    params,
   };
 }

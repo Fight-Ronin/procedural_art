@@ -1,7 +1,7 @@
 import { buildPiece, type Piece, type PieceMeta, type ShaderModule } from '../visualization/piece.ts';
 import type { Snapshot } from '../visualization/params/store.ts';
 import { Player } from './player.ts';
-import { ROOMS, type Room } from './rooms.ts';
+import type { SiteConfig } from '../visualization/live.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const METAS = import.meta.glob<{ default: PieceMeta }>('../artwork/*/meta.json', { eager: true });
@@ -9,9 +9,8 @@ const STILLS = import.meta.glob<string>('./stills/*.webp', { eager: true, query:
 // Lazy: a visitor downloads a piece's shaders when they open that piece.
 const SHADERS = import.meta.glob<{ default: ShaderModule }>(['../artwork/*/*.frag', '../artwork/*/*.vert']);
 
-type Meta = PieceMeta & { poster?: { frame?: number; seed?: number } };
 interface Strip {
-  id: string; slug: string; dir: string; title: string; meta: Meta; room: Room;
+  id: string; slug: string; dir: string; title: string; meta: PieceMeta; room: SiteConfig;
   el: HTMLAnchorElement; pic: HTMLElement; img: HTMLImageElement; name: HTMLElement; word: HTMLElement;
   /** Width of the word in em at each stop of the width axis. */
   em: number[];
@@ -23,19 +22,20 @@ const wall = $('wall'), run = $('run'), film = $('film'), bar = $('bar'), foot =
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const portrait = matchMedia('(max-width: 760px)');
 
-// A piece goes on the wall once rooms.ts has an entry for it; one still being built stays off.
-const strips: Strip[] = Object.entries(METAS).filter(([, m]) => m.default.id in ROOMS).map(([key, mod]) => {
-  const meta = mod.default, dir = key.split('/')[2];
+// A piece goes on the wall once its meta.json has a `site` block; one still being built stays off.
+const strips: Strip[] = Object.entries(METAS).flatMap(([key, mod]) => {
+  const meta = mod.default, room = meta.site;
+  if (!room) return [];
+  const dir = key.split('/')[2];
   const el = document.createElement('a'), pic = document.createElement('span');
   const img = new Image(), name = document.createElement('span'), word = document.createElement('b');
   el.className = 'strip'; pic.className = 'pic'; name.className = 'name';
   el.href = `#${meta.slug ?? dir.slice(4)}`; word.textContent = meta.title;
   img.src = STILLS[`./stills/${meta.id}.webp`] ?? ''; img.alt = ''; img.draggable = false;
-  const room = ROOMS[meta.id];
   pic.style.setProperty('--g', room.ground);
   pic.style.setProperty('--still', `url("${img.src}")`);
   pic.append(img); name.append(word); el.append(pic, name);
-  return { id: meta.id, slug: meta.slug ?? dir.slice(4), dir, title: meta.title, meta, room, el, pic, img, name, word, em: [], w: 0, x: 0 };
+  return [{ id: meta.id, slug: meta.slug ?? dir.slice(4), dir, title: meta.title, meta, room, el, pic, img, name, word, em: [], w: 0, x: 0 }];
 }).sort((a, b) => a.id.localeCompare(b.id));
 film.append(...strips.map((s) => s.el));
 
@@ -190,10 +190,6 @@ function goLive(delay: number): void {
       if (!alive()) return;
       strips[i].pic.append(player!.canvas);
       if (!(await player!.load(piece, alive))) return;
-      player!.end = strips[i].room.end ?? Infinity;
-      player!.strata = strips[i].room.strata ?? 1;
-      player!.fine = strips[i].room.fine ?? false;
-      player!.develop = strips[i].room.develop ?? 0;
       player!.playing = !calm.matches; player!.grownAtOnce = calm.matches;
       lampMoved = false;
       // It starts from bare stone, not from the still, so a visit can open on a druse nobody has seen.
@@ -241,22 +237,20 @@ function tick(now: number): void {
   }
   // An open strip scrolled out of sight costs nothing.
   if (player && liveIndex === open && strips[open].x < V && strips[open].x + strips[open].w > 0) {
-    const s = strips[open];
     // The crop widens before the strip does and narrows after it has closed.
     player.crop = inside || k > 0.01 ? stage : portrait.matches ? [W - label, openSize] : [openSize, H - band];
     player.scale = scaleAt(k);
     const c = player.canvas.style;
     c.width = `${player.crop[0]}px`; c.height = `${player.crop[1]}px`;
     if (!shown) {
-      const need = player.stateful ? s.room.warm ?? 0 : 0;
-      if (player.frame < need) player.advance(2);
-      if (player.frame >= need) { shown = true; player.canvas.classList.add('on'); }
+      if (player.frame < player.warm) player.advance(2);
+      if (player.frame >= player.warm) { shown = true; player.canvas.classList.add('on'); }
     }
     // Until then nobody sees the canvas, so the time goes to getting there.
     if (shown) player.draw(ms, now < busyUntil);
     // A finished growth is held for a few seconds, then another one starts.
     // Not while somebody is working the lamp: then this one is theirs.
-    if (player.finished && player.playing && !lampMoved) { holdAt ||= now; if (now - holdAt > (s.room.develop ? 14000 : 6000) && player.view.z === 1) { holdAt = 0; another(); } }
+    if (player.finished && player.playing && !lampMoved) { holdAt ||= now; if (now - holdAt > (player.develop ? 14000 : 6000) && player.view.z === 1) { holdAt = 0; another(); } }
     else holdAt = 0;
   }
   rest(now);
@@ -293,9 +287,7 @@ function drag(dx: number, dy: number): void {
   lampMoved = true;
 }
 
-function another(): void { lampMoved = false; if (player) { player.seed = nextSeed(player.seed); player.restart(); } }
-/** 018 grows one of four sorts, by the seed's remainder: never the same sort twice running. */
-const nextSeed = (old: number) => 4 * Math.floor(Math.random() * 25e4) + (old + 1 + Math.floor(Math.random() * 3)) % 4;
+function another(): void { lampMoved = false; player?.another(); }
 
 /* ---------- inside a piece ---------- */
 
@@ -333,21 +325,21 @@ function controls(): void {
     pl.store.reset();
     return !same;
   });
-  const button = (name: string, on: boolean, go: () => void) => {
+  const button = (words: string, on: boolean, go: () => void) => {
     const b = document.createElement('button');
-    b.textContent = name === 'dejong' ? 'De Jong' : name.replace(/-/g, ' '); b.setAttribute('aria-pressed', String(on));
+    b.textContent = words; b.setAttribute('aria-pressed', String(on));
     b.onclick = () => { go(); looks.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); sliders(); };
     looks.append(b);
   };
-  const again = () => { if (s.room.regrow) pl.restart(); };
+  const again = () => { if (pl.regrow) pl.restart(); };
   button('original', true, () => { pl.store.reset(); again(); });
-  presets.slice(0, 5).forEach((p) => button(p.name, false, () => { pl.load_(p.values as Snapshot); again(); }));
+  presets.slice(0, 5).forEach((p) => button(p.label ?? p.name.replace(/-/g, ' '), false, () => { pl.load_(p.values as Snapshot); again(); }));
   const inputs: (() => void)[] = [];
   const sliders = () => inputs.forEach((f) => f());
   for (const knob of s.room.knobs) {
     const [name, short] = knob.split('|');
     const spec = pl.store.specs.find((x) => x.name === name);
-    if (!spec || (spec.kind !== 'float' && spec.kind !== 'int')) continue;
+    if (spec?.kind !== 'float' && spec?.kind !== 'int') continue; // buildPiece has refused any other
     const l = document.createElement('label'), i = document.createElement('input');
     l.textContent = short ?? spec.label.replace(/\s*\(.*\)/, ''); i.type = 'range'; i.id = `k-${name}`;
     i.min = String(spec.min); i.max = String(spec.max); i.step = String(spec.kind === 'int' ? spec.step : (spec.max - spec.min) / 400);
@@ -358,7 +350,7 @@ function controls(): void {
   }
   sliders();
   $('seed').hidden = !pl.stateful;
-  $('seed').textContent = s.id === '014' || s.id === '018' ? 'Grow another' : s.id === '016' ? 'Another star' : 'Start again';
+  $('seed').textContent = s.room.again ?? 'Start again';
   $('hold').textContent = pl.playing ? 'Hold still' : 'Let it run';
   say();
 }
@@ -370,7 +362,7 @@ $('seed').onclick = another;
 
 function zoom(f: number, px = W / 2, py = stage[1] / 2): void {
   if (!player || liveIndex !== open) return;
-  const v = player.view, z = Math.min(strips[open].room.deep ?? 64, Math.max(1, v.z * f));
+  const v = player.view, z = Math.min(strips[open].room.deep ?? (player.stateful ? 12 : 64), Math.max(1, v.z * f));
   const dx = px - W / 2, dy = stage[1] / 2 - py;
   v.x += dx / v.z - dx / z; v.y += dy / v.z - dy / z; v.z = z;
   clamp(); busy(); say();

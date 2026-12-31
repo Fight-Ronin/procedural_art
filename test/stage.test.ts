@@ -36,6 +36,8 @@ function both(zoom: number, stops = 0) {
     const p = new Player();
     p.stage = [W, H]; p.crop = [W, H]; p.playing = false;
     await p.load(PIECES.find((x) => x.id === pa.piece)!, () => true);
+    // At rest 018 goes on collecting light, which is the page's own doing; here both only draw.
+    p.develop = 0; p.restart();
     if (p.stateful) p.advance(STEPS);
     p.view = { z: zoom, x: 0, y: 0 };
     for (let i = 0; i < DRAWS; i++) p.draw(16, false);
@@ -50,7 +52,7 @@ function both(zoom: number, stops = 0) {
     pa.seekTo(W, H, frame);
     const full = [W * zoom, H * zoom];
     const tile = pa.renderTile(full[0], full[1],
-      { x: (full[0] - W) / 2, y: (full[1] - H) / 2, w: W, h: H }, frame, DRAWS, 1);
+      { x: (full[0] - W) / 2, y: (full[1] - H) / 2, w: W, h: H }, frame, DRAWS, p.strata);
 
     let differ = 0, worst = 0, lit = 0;
     for (let y = 0; y < H; y++) for (let i = 0; i < W * 4; i++) {

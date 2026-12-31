@@ -13,6 +13,16 @@
     "feedback",
     "stateful"
   ],
+  "site": {
+    "ground": "#04070e",
+    "ink": "#a8dbe4",
+    "about": "Two chemicals react and diffuse (Gray and Scott, 1984). Spots grow, divide and pack until the plane is full.",
+    "knobs": [
+      "uFeed",
+      "uKill",
+      "uRelief"
+    ]
+  },
   "passes": [
     {
       "id": "a",

@@ -14,6 +14,16 @@
     "physarum",
     "stateful"
   ],
+  "site": {
+    "ground": "#080b10",
+    "ink": "#a6e3d3",
+    "about": "Agents that sense their own trail and steer towards it (Jones, 2010). No rule mentions a network.",
+    "knobs": [
+      "uSenseAngle|Sense angle",
+      "uSenseDist|Sense reach",
+      "uTurn|Turning"
+    ]
+  },
   "passes": [
     {
       "id": "agents",
@@ -36,6 +46,9 @@
   "poster": {
     "frame": 260,
     "seed": 0
+  },
+  "run": {
+    "warm": 30
   },
   "video": {
     "seconds": 24,

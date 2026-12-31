@@ -14,6 +14,17 @@
     "brdf",
     "distance-estimator"
   ],
+  "site": {
+    "ground": "#c9c1ac",
+    "ink": "#1a2433",
+    "about": "The inside of a Mandelbox, lit by one sun. Nine folds of one rule build all of it.",
+    "knobs": [
+      "uFoldScale",
+      "uDist|Distance",
+      "uSunYaw"
+    ],
+    "deep": 24
+  },
   "poster": {
     "frame": 0,
     "seed": 0

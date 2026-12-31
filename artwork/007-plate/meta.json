@@ -12,6 +12,16 @@
     "quadtree",
     "linework"
   ],
+  "site": {
+    "ground": "#e8e0d2",
+    "ink": "#171a21",
+    "about": "A square divided, and divided again wherever a slow field asks for it. Every mark is an exact distance.",
+    "knobs": [
+      "uScale",
+      "uSplit|Splitting",
+      "uAccent"
+    ]
+  },
   "poster": {
     "frame": 0,
     "seed": 0

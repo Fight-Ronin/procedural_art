@@ -122,7 +122,8 @@ try {
 
   const presets = meta.presets ?? [];
   const at = presets.findIndex((p) => p.name === name);
-  const preset: Preset = { name, values: snapshot };
+  // Over the old one, so whatever else it carries (a label) stays.
+  const preset: Preset = { ...presets[at], name, values: snapshot };
   if (at >= 0) presets[at] = preset;
   else presets.push(preset);
   meta.presets = presets;

@@ -20,6 +20,16 @@
     "volumetric",
     "scattering"
   ],
+  "site": {
+    "ground": "#0b0a08",
+    "ink": "#f0c98a",
+    "about": "A ring of columns under one small opening. The shaft is light scattered by the air, not a drawn beam.",
+    "knobs": [
+      "uAperture",
+      "uHaze",
+      "uColumns"
+    ]
+  },
   "poster": {
     "frame": 0,
     "seed": 0

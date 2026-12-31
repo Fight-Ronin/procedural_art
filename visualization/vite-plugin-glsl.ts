@@ -176,9 +176,9 @@ export function glslPlugin(opts: { root: string }): Plugin {
             };
             meta.presets = meta.presets ?? [];
             const at = meta.presets.findIndex((p) => p.name === name);
-            const entryValue = { name, values };
-            if (at >= 0) meta.presets[at] = entryValue;
-            else meta.presets.push(entryValue);
+            // Over the old one, so whatever else it carries (a label) stays.
+            if (at >= 0) meta.presets[at] = { ...meta.presets[at], name, values };
+            else meta.presets.push({ name, values });
             writeFileSync(metaPath, `${JSON.stringify(meta, null, 2)}\n`);
             res.setHeader('content-type', 'application/json');
             res.end(JSON.stringify({ ok: true, path: rel(metaPath), replaced: at >= 0 }));

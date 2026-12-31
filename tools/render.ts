@@ -11,6 +11,7 @@ import path from 'node:path';
 import { renderStillAt } from './export.ts';
 import { encodePng, encodePng16, type Image, type Image16 } from './png.ts';
 import { chosenPreset, usePreset } from './preset.ts';
+import { wholeSamples } from './samples.ts';
 import { launch, ROOT } from './session.ts';
 
 interface Args {
@@ -44,6 +45,7 @@ const meta = JSON.parse(readFileSync(path.join(ROOT, dir, 'meta.json'), 'utf8'))
   still?: { width?: number; height?: number; spp?: number };
   poster?: { frame?: number; seed?: number };
   passes?: unknown[];
+  run?: { strata?: number };
   preset?: string;
   presets?: { name: string; values: Record<string, unknown> }[];
 };
@@ -53,7 +55,7 @@ const num = (name: string, fallback: number) =>
 
 const width = num('width', meta.still?.width ?? 2000);
 const height = num('height', meta.still?.height ?? 2000);
-const spp = num('spp', 4);
+const spp = num('spp', wholeSamples(meta, 4));
 // Total samples come from meta's `still.spp`; splitting them across draws is
 // what keeps any single draw short enough for the driver watchdog.
 const draws = num('draws', Math.max(1, Math.round((meta.still?.spp ?? 8) / spp)));

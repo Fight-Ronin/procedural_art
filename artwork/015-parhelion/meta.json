@@ -15,6 +15,16 @@
     "spectral",
     "stateful"
   ],
+  "site": {
+    "ground": "#8a7f6d",
+    "ink": "#14120d",
+    "about": "Halos from falling ice crystals, traced photon by photon. The sun sits behind the highest peak.",
+    "knobs": [
+      "uSun|Sun height",
+      "uTiltLog",
+      "uTau|Cirrus"
+    ]
+  },
   "passes": [
     {
       "id": "terrain",
@@ -55,6 +65,9 @@
   "poster": {
     "frame": 120,
     "seed": 0
+  },
+  "run": {
+    "warm": 24
   },
   "still": {
     "width": 5000,

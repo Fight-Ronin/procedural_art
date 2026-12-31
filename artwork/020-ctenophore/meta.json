@@ -6,6 +6,21 @@
     "bloom": { "strength": 0.06, "threshold": 0, "size": 256, "iterations": 5 } },
   "date": "2026-12-28",
   "tags": ["mesh", "organism", "diffraction", "iridescence", "depth-of-field"],
+  "site": {
+    "ground": "#0d1820",
+    "ink": "#cfe6ee",
+    "about": "A comb jelly. Eight rows of plates beat in waves, and each plate shows colour only while its cilia face the lamp.",
+    "knobs": [
+      "uColour|Iridescence",
+      "uAperture|Depth of field",
+      "uSway|Sway"
+    ],
+    "lamp": [
+      "uLightAz",
+      "uLightEl"
+    ],
+    "deep": 16
+  },
   "meshes": [
     { "id": "snow", "shader": "mesh-snow", "grid": [1, 1], "count": 1500 },
     { "id": "skin", "shader": "mesh-skin", "grid": [256, 128] },

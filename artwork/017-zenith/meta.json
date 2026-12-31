@@ -21,6 +21,16 @@
     "line-integral",
     "stateful"
   ],
+  "site": {
+    "ground": "#07060d",
+    "ink": "#a9f5cf",
+    "about": "An aurora from directly underneath. Every ray follows the magnetic field, and they all meet overhead.",
+    "knobs": [
+      "uEnergy|Electron energy",
+      "uShear",
+      "uRays"
+    ]
+  },
   "passes": [
     {
       "id": "arcs",
@@ -49,6 +59,10 @@
   "poster": {
     "frame": 215,
     "seed": 0
+  },
+  "run": {
+    "warm": 90,
+    "fine": true
   },
   "video": {
     "seconds": 20,

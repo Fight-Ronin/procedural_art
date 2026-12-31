@@ -19,9 +19,22 @@
     "fold",
     "hdr"
   ],
+  "site": {
+    "ground": "#020108",
+    "ink": "#e7a7b4",
+    "about": "A shell of glowing gas, folded over and over by the same operator.",
+    "knobs": [
+      "uFold",
+      "uRing",
+      "uGlow"
+    ]
+  },
   "poster": {
     "frame": 0,
     "seed": 0
+  },
+  "run": {
+    "fine": true
   },
   "video": {
     "seconds": 20,

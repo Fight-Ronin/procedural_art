@@ -27,6 +27,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { renderStill } from './export.ts';
 import { readMeta, usePreset } from './preset.ts';
+import { wholeSamples } from './samples.ts';
 import { pieceRefs } from './ref.ts';
 import { encodePng, type Image } from './png.ts';
 import { launch, ROOT } from './session.ts';
@@ -41,7 +42,6 @@ const flag = (name: string, dflt: number): number => {
 };
 const PRESET = args.includes('--preset') ? args[args.indexOf('--preset') + 1] : undefined;
 const SIZE = flag('size', 300);
-const SPP = flag('spp', 4);
 const FRAME = flag('frame', 0);
 const GUTTER = 10;
 
@@ -57,6 +57,7 @@ if (ids.length !== 1 || axes.length === 0 || axes.length > 2) {
   process.exit(2);
 }
 const piece = pieceRefs(ids)[0];
+const SPP = flag('spp', wholeSamples(readMeta(piece.dir), 4));
 const cols = axes[0].values;
 const rows = axes[1]?.values ?? [0];
 

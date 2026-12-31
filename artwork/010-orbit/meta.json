@@ -13,6 +13,16 @@
     "attractor",
     "stateful"
   ],
+  "site": {
+    "ground": "#12141c",
+    "ink": "#ffd9a0",
+    "about": "Points sent through one formula again and again. The curves are where they keep landing.",
+    "knobs": [
+      "uFlow",
+      "uFlowRate",
+      "uSpread"
+    ]
+  },
   "passes": [
     {
       "id": "plot",
@@ -30,6 +40,9 @@
     "frame": 120,
     "seed": 0
   },
+  "run": {
+    "warm": 40
+  },
   "video": {
     "seconds": 20,
     "fps": 60
@@ -46,6 +59,7 @@
   "presets": [
     {
       "name": "dejong",
+      "label": "De Jong",
       "values": {
         "uDecay": 0.95,
         "uGain": 90,
