@@ -15,10 +15,10 @@ import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import path from 'node:path';
 import { blitTile, glTileOrigin, sampleCount, tiles } from '../visualization/render/tile.ts';
-import { renderStill, renderStillAt } from '../tools/export.ts';
-import { decodePng, encodePng, encodePng16, type Image16 } from '../tools/png.ts';
-import { launch } from '../tools/session.ts';
-import { pieceRefs } from '../tools/ref.ts';
+import { renderStill, renderStillAt } from '../tools/lib/export.ts';
+import { decodePng, encodePng, encodePng16, type Image16 } from '../tools/lib/png.ts';
+import { launch } from '../tools/lib/session.ts';
+import { pieceRefs } from '../tools/lib/ref.ts';
 import { check, note, section, throwsWith } from './harness.ts';
 import { ROOT } from './paths.ts';
 

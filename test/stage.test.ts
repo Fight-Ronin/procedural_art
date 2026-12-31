@@ -11,8 +11,8 @@
  * Compared at rest, because that is where the two promise the same thing. In
  * motion the public page spends less on a frame, on purpose.
  */
-import { pieceRefs } from '../tools/ref.ts';
-import { launch } from '../tools/session.ts';
+import { pieceRefs } from '../tools/lib/ref.ts';
+import { launch, served } from '../tools/lib/session.ts';
 import { check, section } from './harness.ts';
 
 section('stage');
@@ -20,17 +20,17 @@ section('stage');
 const only = process.argv.slice(2).filter((a) => /^\d{3}$/.test(a));
 const ids = pieceRefs(only.length ? only : undefined).map((p) => p.id);
 
+// Strings the page imports by, so not import statements of this file's.
+const PLAYER = served('site/player.ts'), PIECES_URL = served('visualization/pieces.ts');
 const W = 120, H = 80, DRAWS = 3, STEPS = 3;
 
 const s = await launch(5271);
 
 /** One piece through both roads, at `zoom`; `stops` brightens the exporter's, for the control. */
 function both(zoom: number, stops = 0) {
-  return s.page.evaluate(async ({ W, H, DRAWS, STEPS, zoom, stops }) => {
-    // Paths the dev server resolves, not this file's: hence the variable.
-    const from = ['/site/player.ts', '/visualization/pieces.ts'];
-    const { Player } = await import(from[0]) as typeof import('../site/player.ts');
-    const { PIECES } = await import(from[1]) as typeof import('../visualization/pieces.ts');
+  return s.page.evaluate(async ({ W, H, DRAWS, STEPS, zoom, stops, PLAYER, PIECES_URL }) => {
+    const { Player } = await import(PLAYER) as typeof import('../site/player.ts');
+    const { PIECES } = await import(PIECES_URL) as typeof import('../visualization/pieces.ts');
     const pa = window.__pa;
 
     const p = new Player();
@@ -62,7 +62,7 @@ function both(zoom: number, stops = 0) {
       if (i % 4 < 3 && a > lit) lit = a;
     }
     return { size, frame, differ, worst, lit };
-  }, { W, H, DRAWS, STEPS, zoom, stops });
+  }, { W, H, DRAWS, STEPS, zoom, stops, PLAYER, PIECES_URL });
 }
 
 try {

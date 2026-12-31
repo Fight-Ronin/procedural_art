@@ -25,12 +25,12 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { renderStill } from './export.ts';
-import { readMeta, usePreset } from './preset.ts';
-import { wholeSamples } from './samples.ts';
-import { pieceRefs } from './ref.ts';
-import { encodePng, type Image } from './png.ts';
-import { launch, ROOT } from './session.ts';
+import { renderStill } from './lib/export.ts';
+import { readMeta, usePreset } from './lib/preset.ts';
+import { wholeSamples } from './lib/samples.ts';
+import { pieceRefs } from './lib/ref.ts';
+import { encodePng, type Image } from './lib/png.ts';
+import { launch, ROOT } from './lib/session.ts';
 
 const args = process.argv.slice(2);
 // A flag's value is not a piece id, even when it looks exactly like one:

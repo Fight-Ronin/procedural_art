@@ -14,8 +14,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { whyRefused, type DeviceCaps } from '../visualization/gl/capability.ts';
-import { pieceRefs } from '../tools/ref.ts';
-import { launch, ROOT } from '../tools/session.ts';
+import { pieceRefs } from '../tools/lib/ref.ts';
+import { launch, ROOT, served } from '../tools/lib/session.ts';
 import { check, section } from './harness.ts';
 
 section('device');
@@ -96,14 +96,13 @@ try {
       !r.ok && r.shown && r.error.includes(says), `${r.format}: ${r.error.split('\n').pop()}`);
     check(`${id} and its loop has stopped`, r.moved === 0, `${r.moved} frames in 0.4 s`);
     // The public page has a loop of its own, and once had no guard.
-    const site = await s.page.evaluate(async () => {
-      const from = ['/site/player.ts', '/visualization/pieces.ts'];
-      const { Player } = await import(from[0]) as typeof import('../site/player.ts');
-      const { PIECES } = await import(from[1]) as typeof import('../visualization/pieces.ts');
+    const site = await s.page.evaluate(async ([PLAYER, PIECES_URL]) => {
+      const { Player } = await import(PLAYER) as typeof import('../site/player.ts');
+      const { PIECES } = await import(PIECES_URL) as typeof import('../visualization/pieces.ts');
       const want = new URLSearchParams(location.search).get('p');
       return new Player().load(PIECES.find((p) => p.id === want)!, () => true)
         .then(() => 'loaded', (e: Error) => `${e.name}: ${e.message}`);
-    });
+    }, [served('site/player.ts'), served('visualization/pieces.ts')] as const);
     check(`${id} is refused by the public page too`,
       site.startsWith('RefusedError') && site.includes(says), site);
   }

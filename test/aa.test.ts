@@ -18,8 +18,8 @@
  * formulation. It must FAIL. A stability test that would also pass on the
  * broken code is not a test.
  */
-import { countFailures, describe, runProbe } from '../tools/probe.ts';
-import { launch } from '../tools/session.ts';
+import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, section } from './harness.ts';
 
 section('aa');

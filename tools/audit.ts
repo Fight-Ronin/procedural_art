@@ -1,9 +1,9 @@
 /**
  * What every knob actually does, and what tonal range every piece actually uses.
  *
- *   npx tsx tools/audit.ts               # every piece
- *   npx tsx tools/audit.ts 001 004       # some of it
- *   npx tsx tools/audit.ts --size 96 --spp 2
+ *   npm run audit                  # every piece
+ *   npm run audit -- 001 004       # some of it
+ *   npm run audit -- --size 96 --spp 2
  *
  * This exists because THE SAME TWO DIAGNOSES KEEP RECURRING, each time found by
  * eye, written into a project note, and then found again in the next piece:
@@ -42,7 +42,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { ParamSpec } from '../visualization/params/schema.ts';
 import { srgbToHex } from '../visualization/params/schema.ts';
-import { launch, ROOT, type Session } from './session.ts';
+import { launch, ROOT, type Session } from './lib/session.ts';
 
 const args = process.argv.slice(2);
 const ids = args.filter((a, i) => /^\d{3}$/.test(a) && !(i > 0 && args[i - 1].startsWith('--')));

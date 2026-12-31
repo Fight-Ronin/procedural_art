@@ -20,7 +20,7 @@
  * That failure is invisible in a single image, so it is measured rather than
  * looked at.
  */
-import { launch } from '../tools/session.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, note, section } from './harness.ts';
 
 section('scatter passes');

@@ -19,8 +19,8 @@
  * fine ones — a control that failed everywhere would leave open the suspicion
  * that the comparison is broken rather than the formula.
  */
-import { countFailures, describe, runProbe } from '../tools/probe.ts';
-import { launch } from '../tools/session.ts';
+import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, section } from './harness.ts';
 
 section('volume');

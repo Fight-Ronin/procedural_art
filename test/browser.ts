@@ -4,7 +4,7 @@
  * an exporter nobody has verified. This re-export keeps the suites' imports
  * short.
  */
-export { launch, ROOT as SESSION_ROOT, type Hook, type Session, type Tile } from '../tools/session.ts';
+export { launch, ROOT as SESSION_ROOT, type Hook, type Session, type Tile } from '../tools/lib/session.ts';
 
 export const PORT = 5199;
 export const ORIGIN = `http://localhost:${PORT}`;

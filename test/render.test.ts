@@ -9,8 +9,8 @@ import path from 'node:path';
 import { launch, ORIGIN } from './browser.ts';
 import { check, note, section } from './harness.ts';
 import { ROOT } from './paths.ts';
-import { pieceRefs } from '../tools/ref.ts';
-import { reduceLinear } from '../tools/tone.ts';
+import { pieceRefs } from '../tools/lib/ref.ts';
+import { reduceLinear } from '../tools/lib/tone.ts';
 
 interface PieceCheck {
   id: string;

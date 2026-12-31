@@ -1,6 +1,6 @@
 # Line endings are load-bearing here, not a style preference.
 #
-# tools/fingerprint.ts hashes the raw bytes of basics/, visualization/build/ and
+# tools/lib/fingerprint.ts hashes the raw bytes of basics/, visualization/build/ and
 # each piece's shaders into ref.json, and the sequence exporter's --resume guard
 # hashes shader bytes too. Git for Windows checks out CRLF by default, so
 # without this file the same commit yields different hashes on Windows than on

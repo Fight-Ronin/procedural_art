@@ -33,8 +33,8 @@
  *      cannot see a sign error in the driving force — a crystal that melts
  *      conserves T - K phi just as well — so this is the check that does.
  */
-import { countFailures, describe, runProbe } from '../tools/probe.ts';
-import { launch, type Session } from '../tools/session.ts';
+import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
+import { launch, type Session } from '../tools/lib/session.ts';
 import { check, note, section } from './harness.ts';
 
 section('crystal');

@@ -14,8 +14,8 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { PA_TONEMAP, buildPiece, DIR_PATTERN, type ShaderModule } from '../visualization/piece.ts';
-import { wholeSamples } from '../tools/samples.ts';
-import { launch, ROOT } from '../tools/session.ts';
+import { wholeSamples } from '../tools/lib/samples.ts';
+import { launch, ROOT } from '../tools/lib/session.ts';
 import { check, note, section, throwsMessage } from './harness.ts';
 
 section('pieces');

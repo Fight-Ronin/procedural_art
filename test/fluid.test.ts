@@ -8,7 +8,7 @@
  * two things the solver promises, no divergence and a fixed average rise.
  */
 import { buildPiece, type ShaderModule } from '../visualization/piece.ts';
-import { launch } from '../tools/session.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, section, throwsMessage } from './harness.ts';
 
 section('volume passes');

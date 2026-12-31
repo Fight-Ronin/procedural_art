@@ -156,7 +156,7 @@ export async function applyPreset(page: Page, preset: Preset, where: string): Pr
     throw new Error(
       `${where}: preset ${JSON.stringify(preset.name)} does not fit this piece\n` +
         `${problems.join('\n')}\n` +
-        `  the preset is stale — re-capture it:  npx tsx tools/capture.ts <id> ${preset.name}`,
+        `  the preset is stale — re-capture it:  npm run capture -- <id> ${preset.name}`,
     );
   }
 }

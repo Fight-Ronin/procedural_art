@@ -13,65 +13,34 @@ npm install
 npm run dev
 ```
 
-That is the studio: one piece on a full window, with every parameter exposed.
+That is the viewer: one piece on a full window, with every parameter exposed.
 `npm run site` opens the wall, as the public sees it, with pieces still being
 built hanging among the rest.
 
-Studio controls: `space` pause, `←` / `→` step, `r` reseed, `0` rewind, and
+Viewer controls: `space` pause, `←` / `→` step, `r` reseed, `0` rewind, and
 `h` toggle the parameter panel.
 
 ## How the repo fits together
 
 ```text
-basics/          pure GLSL functions
-    ↑ #include
-visualization/   TypeScript + WebGL2 runtime
-    ↑ discovery
-artwork/         one self-contained directory per piece
+artwork/<id>-<slug>/   one piece: shaders, meta.json, poster, reference
+basics/                the GLSL library they include
+visualization/         the engine; stage.ts is what runs a piece
+    |-- viewer/        every parameter exposed, and the page every tool drives
+    |-- site/          the public wall
+tools/                 one file, one command; tools/lib/ is what they share
+test/                  shader, runtime, render and architecture checks
 ```
 
-Dependencies only point upward. `basics/` knows nothing about the runtime, and
-artwork directories contain GLSL and JSON rather than TypeScript. This keeps the
-shared library reusable and lets new pieces appear without a registry.
-
-| Path | Purpose |
-| --- | --- |
-| `artwork/` | shaders, metadata, posters, and reference renders |
-| `basics/` | reusable GLSL for noise, SDFs, shading, optics, colour, and sampling |
-| `visualization/` | discovery, WebGL rendering (`stage.ts` runs a piece), parameters, and export |
-| `site/` | the public page, on the same `stage.ts` |
-| `tools/` | render, video, poster, reference, and diagnostic CLIs |
-| `test/` | shader, runtime, render, and architecture checks |
-
-## The pieces
-
-| ID | Piece | Focus |
-| --- | --- | --- |
-| 001 | Drift | fbm and domain-warped fields |
-| 002 | Vitreous | raymarched glass and spectral dispersion |
-| 003 | Coalesce | stateful Gray–Scott reaction-diffusion |
-| 004 | Silt | curl noise, Worley cells, and flow |
-| 005 | Fold | a lit Mandelbox from the inside |
-| 006 | Vault | repetition and volumetric scattering |
-| 007 | Plate | 2D SDF linework on a quadtree |
-| 008 | Ember | emissive volume, HDR, and bloom |
-| 009 | Protostar | folded emissive volume |
-| 010 | Orbit | strange attractors, drawn as scattered points |
-| 011 | Mycelium | agents that follow their own trail (Physarum) |
-| 013 | Shoal | caustics from photons through a moving surface |
-| 014 | Frazil | anisotropic phase-field crystal growth |
-| 015 | Parhelion | ice-crystal halos, traced photon by photon |
-| 016 | Remnant | compressible gas dynamics: a supernova remnant |
-| 017 | Zenith | vortex sheets and a line integral: an aurora |
-| 018 | Druse | photons through growing crystals, read back by the eye: refraction and dispersion |
-| 019 | Tephra | volcanic ash as a three-dimensional fluid |
-| 020 | Ctenophore | a comb jelly, all of it additive meshes: diffraction from beating cilia |
+Dependencies point one way. `basics/` knows nothing about the engine, the engine
+nothing about the pages that stand on it, and artwork directories hold GLSL and
+JSON rather than TypeScript, so a new piece needs no registry.
 
 ## Common commands
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | start the studio |
+| `npm run dev` | start the viewer |
 | `npm run site` | open the wall locally, drafts included |
 | `npm run site:build` | build it into `dist-site/`; every push to `main` does this and deploys it |
 | `npm run verify` | typecheck and run the full test suite |
@@ -84,13 +53,15 @@ shared library reusable and lets new pieces appear without a registry.
 | `npm run ladder -- 001` | check brightness across output sizes |
 | `npm run poster` | render the posters that are missing (`-- 003 --force` to redo one) |
 | `npm run ref` | regenerate golden references after an intentional visual change |
+| `npm run audit` | what every knob does to the picture, and the tones each piece uses |
+| `npm run capture -- 005 ribs uFoldScale=-2.6` | save a look as a preset without opening the viewer |
 
 ## Adding a piece
 
 Create a numbered directory:
 
 ```text
-artwork/018-name/
+artwork/021-name/
   main.frag    # defines mainImage(out vec4, in vec2)
   meta.json    # identity, tags, poster, display, video, and how it runs and hangs on the site
   poster.webp  # generated: what hangs on the wall
@@ -127,7 +98,7 @@ The viewer, URL state, presets, and tools all read the same declarations.
 - Sampling accumulates in linear light before display transforms are applied.
 - Antialiasing and simulation grids stay stable as output resolution changes.
 - Golden images catch visual regressions; property tests cover the GLSL maths;
-  architecture tests protect the boundaries between the three layers.
+  architecture tests protect the boundaries between the layers.
 
 For naming, shader conventions, stateful passes, colour handling, and testing
 rules, see [CONTRIBUTING.md](./CONTRIBUTING.md).

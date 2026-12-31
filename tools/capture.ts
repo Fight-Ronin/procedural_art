@@ -1,8 +1,8 @@
 /**
  * Capture a named preset into a piece's meta.json, headlessly.
  *
- *   npx tsx tools/capture.ts 005 ribs uFoldScale=-2.6 uIters=10
- *   npx tsx tools/capture.ts 005 ribs uFoldScale=-2.6 --from ribs
+ *   npm run capture -- 005 ribs uFoldScale=-2.6 uIters=10
+ *   npm run capture -- 005 ribs uFoldScale=-2.6 --from ribs
  *
  * The viewer has had a capture button since block 8, and that is the right tool
  * when a look was found by dragging sliders. It is the wrong tool for a look
@@ -23,9 +23,9 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { type Preset } from './preset.ts';
-import { pieceRefs } from './ref.ts';
-import { launch, ROOT } from './session.ts';
+import { type Preset } from './lib/preset.ts';
+import { pieceRefs } from './lib/ref.ts';
+import { launch, ROOT } from './lib/session.ts';
 
 const args = process.argv.slice(2);
 const positional = args.filter((a) => !a.includes('=') && !a.startsWith('--'));
@@ -35,7 +35,7 @@ const fromIndex = args.indexOf('--from');
 const FROM = fromIndex >= 0 ? args[fromIndex + 1] : undefined;
 
 if (!id || !name || !/^\d{3}$/.test(id)) {
-  console.error('usage: npx tsx tools/capture.ts <id> <preset-name> [uParam=value ...] [--from existing-preset]');
+  console.error('usage: npm run capture -- <id> <preset-name> [uParam=value ...] [--from existing-preset]');
   process.exit(2);
 }
 

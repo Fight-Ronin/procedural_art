@@ -39,6 +39,14 @@ including file, but there is rarely a reason to use them.
 | `pf` | phase-field point terms | `pfEpsDir`, `pfDrive` |
 | `gas` | compressible flow | `gasHllc`, `gasFaces` |
 | `vtx` | vortex sheets | `vtxPeriodic` |
+| `aa` | resolution-stable edges | `aaStep`, `aaBand` |
+| `ag` | trail-following agents | `agTurn`, `agSensors` |
+| `atr` | strange attractors | `atrDeJong`, `atrClifford` |
+| `flow` | integrating through a vector field | `flowTrace`, `flowStepRk2` |
+| `mt` | curved-space metrics | `mtDrift`, `mtGeoDeriv` |
+| `rel` | special relativity | `relAberrate`, `relDoppler` |
+| `sh` | surface shading | `shBrdf`, `shDirect` |
+| `vol` | participating media | `volStep`, `volPhaseHg` |
 
 Hash and noise names carry `<inputDims><outputDims>`: `hash21` takes a `vec2`
 and returns a `float`. A trailing `s` means the function takes an explicit seed.
@@ -68,7 +76,6 @@ frame. Prefer constructions that cannot degenerate — see
 artwork/00X-<slug>/
   main.frag       required; defines mainImage(out vec4, in vec2)
   meta.json       title, date, tags, poster/still/video settings, `run`, `site`
-  README.md       the idea, the maths, and what did not work
   poster.webp     generated; the picture the wall shows
   ref.png         golden image for regression
   out/            gitignored
@@ -402,7 +409,7 @@ Those get probes.
 ## Testing the mathematics
 
 Anything in `basics/` with a property that is true or false — a derivative, a
-distance, an identity — gets a probe rather than an opinion. `tools/probe.ts`
+distance, an identity — gets a probe rather than an opinion. `tools/lib/probe.ts`
 writes a GLSL snippet into a temporary artwork directory, renders it and reads
 the pixels back, so the thing under test is the real shader through the real
 include resolver on the real driver.
@@ -535,11 +542,11 @@ Tile origins are kept even because derivatives are quad-based, and the tile plan
 is enumerated bottom-up in GL space so an odd output height cannot break that.
 Both live in `visualization/render/tile.ts` with the reasoning.
 
-## visualization/
+## visualization/, and the pages on it
 
 **`stage.ts` is the only code that runs a piece.** Loading, seeding, stepping,
 accumulating, the halo and the display transform are there once, and the viewer
-(`main.ts`), every tool behind its hook, and the public page (`site/player.ts`)
+(`viewer/main.ts`), every tool behind its hook, and the public page (`site/player.ts`)
 stand on it. They used to be two copies, and fixes reached one of them. So:
 
 - A new kind of pass is wired into `Stage.load`, `Stage.warm` and the drawing it
@@ -549,6 +556,13 @@ stand on it. They used to be two copies, and fixes reached one of them. So:
   visitor is looking stay with the page, because there the pages differ.
 - `test/stage.test.ts` asks both pages for the same picture and compares bytes.
   It is what makes the reference images speak for the public page as well.
+
+**The engine imports nothing from the pages, the tools or the tests.** `viewer/`
+and `site/` each have their own Vite config and stand on `visualization/`; a type
+both need belongs below them.
+
+**`tools/` is the list of commands.** One file there is one `npm run`; anything
+two of them share is in `tools/lib/`.
 
 **No TypeScript parameter properties.** Plain fields, so every module runs under
 `node --experimental-strip-types file.ts` with no build step — which the export
@@ -566,52 +580,24 @@ float accumulator. Division and the sRGB encode belong to the resolve pass, and
 `RESOLVE_SOURCE` goes through the include resolver so the transfer function is
 not duplicated.
 
-## Version control, and the day it was needed
+## Version control, with more than one session on the tree
 
-The repo went twenty-two blocks with **zero commits** while more than one
-session edited it at once, and on the last of those the bill came due:
-`test/render.test.ts` was written back from a snapshot taken before another
-session's work, and a per-piece override — the one saying 012 compares at 120px
-rather than the default 200 — silently vanished. Nothing went red. The suite
-went on passing, because losing an override does not break a test, it just
-quietly runs a different one. It was found by reading the file, not by running
-anything.
+**Commit before you start, and commit when you stop.** `test/render.test.ts` was
+once written back from a snapshot taken before another session's work, and a
+per-piece override silently vanished. Nothing went red: losing an override does
+not break a test, it quietly runs a different one. It was found by reading.
 
-So: **commit before you start, and commit when you stop.** The first commit is
-one command and the repo is already prepared for it — `.gitignore` covers
-`node_modules/`, `dist/`, `artwork/*/out/` and `artwork/out/`, and
-`.gitattributes` pins LF (which `test/layers.test.ts` checks, because
-`tools/fingerprint.ts` hashes raw bytes and a CRLF checkout would make every
-`ref.json` report that `basics/` had changed on a fresh clone).
+- **Whole files are the unit of collision.** Work that lands by writing files is
+  safe only if nobody touched them since they were read. Check that `HEAD` and the
+  working tree are where you left them, and if they moved, rebase instead of
+  writing.
+- **A shared table is the dangerous shape.** Two sessions adding two directories
+  do not collide; two sessions adding two rows to one list do. That is why a piece
+  is discovered and carries its own facts. `OVERRIDES` in `test/render.test.ts`
+  and `SUITES` in `test/run.ts` are the two lists left.
 
-```
-git add -A && git commit -m "..."
-```
-
-Most of what that takes in by size is the committed `poster.webp` and `ref.png`,
-which belong in the piece directories on purpose: they are the wall and the
-regression net, not renders. Nothing else large is untracked. Check that it
-stays that way: a stray 4000px export inside a piece directory rather than under
-its `out/` would sail straight in.
-
-**Two sessions on one tree is the case to plan for**, because it is now the
-normal case. Two rules make it survivable:
-
-- **Whole files are the unit of collision.** When work lands by writing files
-  rather than merging them, an edit is safe only if nobody else touched that
-  file since you read it. Check the modification time you read against the one
-  you are about to overwrite, and if it moved, re-read and merge instead of
-  writing. That is what caught nothing this time because it was not done, and
-  what protected `spaces.glsl`, `camera.glsl` and `run.ts` when it was.
-- **A shared table is the dangerous shape.** `OVERRIDES` in
-  `test/render.test.ts` and `SUITES` in `test/run.ts` are single lists that every
-  piece and every suite has to appear in, so two sessions adding two pieces
-  collide by construction while two sessions adding two *directories* do not.
-  Prefer discovery over registration wherever it is available — the reason
-  `visualization/pieces.ts` globs rather than imports is exactly this, and
-  `test/pieces.test.ts` exists to keep it that way.
-
-The block records under the project's `claude/` directory are the other half of
-this. They are numbered, and two sessions have already produced two different
-"block 20" against two different trees — so a block number is a claim about
-*which tree*, not about time. Say which.
+By size, most of the repo is the committed `poster.webp` and `ref.png`, in the
+piece directories on purpose: they are the wall and the regression net. Renders
+go to a piece's gitignored `out/`; a stray 4000px export beside it would sail
+straight into a commit. `.gitattributes` pins LF, because `tools/lib/fingerprint.ts`
+hashes raw bytes.

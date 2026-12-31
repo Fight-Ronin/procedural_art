@@ -16,12 +16,12 @@
  * effect whose sample count is tied to the output — moves it, and nothing else
  * does, because the piece is otherwise the same picture.
  */
-import { renderStill } from './export.ts';
-import { pieceRefs } from './ref.ts';
-import { launch } from './session.ts';
+import { renderStill } from './lib/export.ts';
+import { pieceRefs } from './lib/ref.ts';
+import { launch } from './lib/session.ts';
 // Undoing the display encode before averaging is shared with test/render.test.ts;
-// see tools/tone.ts for why it must be exactly one implementation.
-import { levels } from './tone.ts';
+// see tools/lib/tone.ts for why it must be exactly one implementation.
+import { levels } from './lib/tone.ts';
 
 const args = process.argv.slice(2);
 const ids = args.filter((a) => /^\d{3}$/.test(a));

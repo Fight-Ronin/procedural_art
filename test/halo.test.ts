@@ -42,9 +42,9 @@
  *      (the snow's crystal light is the halo's own radiance integrated). They
  *      hold the plumbing — bins, factors, normalisations — not the physics.
  */
-import { PROBE_STAMP_PIXELS, runProbe } from '../tools/probe.ts';
-import type { Image } from '../tools/png.ts';
-import { launch, type Session } from '../tools/session.ts';
+import { PROBE_STAMP_PIXELS, runProbe } from '../tools/lib/probe.ts';
+import type { Image } from '../tools/lib/png.ts';
+import { launch, type Session } from '../tools/lib/session.ts';
 import { check, section } from './harness.ts';
 
 section('halo');

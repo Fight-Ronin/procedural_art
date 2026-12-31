@@ -13,8 +13,8 @@
  *   4. One step of the shader against the same step written here in doubles.
  *   5. Births land where the birth rule says, and nothing else jumps.
  */
-import { countFailures, describe, runProbe } from '../tools/probe.ts';
-import { launch } from '../tools/session.ts';
+import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, section } from './harness.ts';
 
 section('vortex');

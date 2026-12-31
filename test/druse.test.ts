@@ -16,8 +16,8 @@
  *   7. Holding growth stops the crystals and not the light.
  *   8. The moving picture and the finished one agree on how bright they are.
  */
-import { countFailures, describe, runProbe } from '../tools/probe.ts';
-import { launch } from '../tools/session.ts';
+import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, note, section } from './harness.ts';
 
 section('druse');

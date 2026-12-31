@@ -7,8 +7,8 @@
  * green. And "too bright" is not cosmetic — it is what makes two materials in
  * one scene refuse to agree, and every piece need its lights re-tuned.
  */
-import { countFailures, describe, runProbe } from '../tools/probe.ts';
-import { launch } from '../tools/session.ts';
+import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, section } from './harness.ts';
 
 section('shade');

@@ -21,8 +21,8 @@
  * disagree exactly where they should and nowhere else. A test that only checked
  * "turns toward the stronger side" would pass on the broken version.
  */
-import { countFailures, describe, runProbe } from '../tools/probe.ts';
-import { launch } from '../tools/session.ts';
+import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, section } from './harness.ts';
 
 section('agents');

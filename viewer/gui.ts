@@ -1,5 +1,5 @@
-import { srgbToHex, type ParamSpec } from './schema.ts';
-import type { ParamStore } from './store.ts';
+import { srgbToHex, type ParamSpec } from '../visualization/params/schema.ts';
+import type { ParamStore, Preset } from '../visualization/params/store.ts';
 
 /**
  * Hand-rolled panel — no dependency. Every control is generated from a
@@ -12,13 +12,6 @@ export interface Builtins {
   spp: number;
   quality: number;
   paused: boolean;
-}
-
-export interface Preset {
-  name: string;
-  /** What the public page calls it, where the name with its dashes undone will not do. */
-  label?: string;
-  values: Record<string, unknown>;
 }
 
 export interface GuiHooks {

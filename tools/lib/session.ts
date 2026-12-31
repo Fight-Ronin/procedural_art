@@ -11,13 +11,13 @@ import { chromium, type Browser, type Page } from 'playwright-core';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** How long a page may take to appear. See waitForHook. */
 const START_MS = 300000;
 
-export type { Tile } from '../visualization/render/tile.ts';
-export type { PaHook as Hook } from '../visualization/hook.ts';
+export type { Tile } from '../../visualization/render/tile.ts';
+export type { PaHook as Hook } from '../../viewer/hook.ts';
 
 export interface Session {
   server: ViteDevServer;
@@ -31,14 +31,16 @@ export interface Session {
   close(): Promise<void>;
 }
 
-/** The public page's own Vite config, for launch(). */
-export const SITE = path.join(ROOT, 'vite.site.config.ts');
+/** Where a page's dev server serves a file of this repo, for an import() inside evaluate(). */
+export const served = (file: string): string =>
+  `/@fs/${path.join(ROOT, file).split(path.sep).join('/').replace(/^\//, '')}`;
 
-/** The studio, unless another page's `config` is given: that one has no hook to open() for. */
-export async function launch(port = 5199, config?: string): Promise<Session> {
-  const server = await createServer({
-    ...(config ? { configFile: config } : { root: ROOT }), server: { port }, logLevel: 'warn',
-  });
+/** The two pages, by their Vite configs, for launch(). Only the viewer has the hook open() waits for. */
+export const VIEWER = path.join(ROOT, 'viewer/vite.config.ts');
+export const SITE = path.join(ROOT, 'site/vite.config.ts');
+
+export async function launch(port = 5199, configFile = VIEWER): Promise<Session> {
+  const server = await createServer({ configFile, server: { port }, logLevel: 'warn' });
   await server.listen();
 
   const browser = await chromium.launch({

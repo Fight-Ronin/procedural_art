@@ -34,8 +34,8 @@
  * rather than as a broken function. So the control below is a Mandelbox with
  * that one term removed, held to the same threshold as the correct one.
  */
-import { countFailures, describe, runProbe } from '../tools/probe.ts';
-import { launch } from '../tools/session.ts';
+import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, section } from './harness.ts';
 
 section('distance estimators');

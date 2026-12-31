@@ -1,7 +1,7 @@
 /**
  * Is a piece's motion a rigid translation, or does the field actually deform?
  *
- *   node --experimental-strip-types tools/motion.ts 001 --frames 0,180,360,720
+ *   npm run motion -- 001 --frames 0,180,360,720
  *
  * Renders the piece at several frames and, for each frame against frame 0,
  * reports two numbers:
@@ -16,10 +16,10 @@
  * so best stays high. The ratio best/raw is the fraction of the change that is
  * NOT explained by a translation, which is the thing "flowing" means.
  */
-import { renderStill } from './export.ts';
-import { pieceRefs } from './ref.ts';
-import { launch } from './session.ts';
-import type { Image } from './png.ts';
+import { renderStill } from './lib/export.ts';
+import { pieceRefs } from './lib/ref.ts';
+import { launch } from './lib/session.ts';
+import type { Image } from './lib/png.ts';
 
 const args = process.argv.slice(2);
 const ids = args.filter((a, i) => /^\d{3}$/.test(a) && !(i > 0 && args[i - 1].startsWith('--')));
@@ -38,7 +38,7 @@ const SET = args.filter((a) => a.includes('=') && !a.startsWith('--')).map((a) =
 });
 
 if (ids.length !== 1) {
-  console.error('usage: node --experimental-strip-types tools/motion.ts <id> [--frames a,b,c] [--size N] [--spp N] [uParam=value ...]');
+  console.error('usage: npm run motion -- <id> [--frames a,b,c] [--size N] [--spp N] [uParam=value ...]');
   process.exit(2);
 }
 

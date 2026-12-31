@@ -11,7 +11,7 @@ import type { MeshSpec } from './gl/mesh.ts';
 import type { VolumeConfig } from './gl/volume.ts';
 import type { PassSpec } from './graph/chain.ts';
 import { checkRun, checkSite, type RunConfig, type SiteConfig } from './live.ts';
-import type { Preset } from './params/gui.ts';
+import type { Preset } from './params/store.ts';
 import type { ParamSpec } from './params/schema.ts';
 
 /** The shape the GLSL plugin hands back for a `.frag`. */
@@ -125,7 +125,7 @@ export interface PieceMeta {
    * single canonical appearance, and having to name it separately in `still`,
    * `poster` and `video` is three chances to update two of them.
    *
-   * Deliberately NOT used by `tools/ref.ts`. A reference image is a regression
+   * Deliberately NOT used by `tools/lib/ref.ts`. A reference image is a regression
    * detector for the shader as written, so it stays pinned to the declared
    * defaults; a poster is presentation, so it follows the piece's chosen
    * look. Tying the reference to a preset would mean re-approving every

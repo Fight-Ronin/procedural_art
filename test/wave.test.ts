@@ -13,8 +13,8 @@
  * DISPERSION, and the control is the same code with the dispersion switched
  * off, which must translate exactly.
  */
-import { countFailures, describe, runProbe } from '../tools/probe.ts';
-import { launch } from '../tools/session.ts';
+import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, note, section } from './harness.ts';
 
 section('wave');

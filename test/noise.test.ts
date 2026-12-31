@@ -9,13 +9,13 @@
  * was made stays wrong and stays green forever.
  *
  * Each probe renders a grid of independent sample points and reports three
- * predicates per point — see `tools/probe.ts` for why predicates rather than
+ * predicates per point — see `tools/lib/probe.ts` for why predicates rather than
  * numbers. Thresholds run coarse to fine, so a failure says not only that the
  * property broke but by how much: losing only the tightest channel is a
  * precision story, losing all three is a sign error.
  */
-import { countFailures, describe, runProbe } from '../tools/probe.ts';
-import { launch } from '../tools/session.ts';
+import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, note, section } from './harness.ts';
 
 section('noise');

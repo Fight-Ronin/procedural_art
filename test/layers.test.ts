@@ -1,5 +1,5 @@
 /**
- * The three-layer boundary, enforced instead of merely written down.
+ * The boundaries between the layers, enforced instead of merely written down.
  *
  * `CONTRIBUTING.md` states the rules that keep this repo from rotting as the
  * number of pieces grows — `basics/` is pure, `artwork/` holds no TypeScript,
@@ -18,7 +18,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { ROOT } from '../tools/session.ts';
+import { ROOT } from '../tools/lib/session.ts';
 import { check, note, section } from './harness.ts';
 
 section('layers');
@@ -151,6 +151,11 @@ const sources = new Map(glsl.map((f) => [f, code(readFileSync(f, 'utf8'))]));
     dirs.every((d) => d in PREFIX),
     `basics/: ${dirs.join(' ')}  declared: ${Object.keys(PREFIX).join(' ')}`);
 
+  // The table a person reads is in CONTRIBUTING.md, and had fallen eight behind.
+  const table = new Set([...readFileSync(path.join(ROOT, 'CONTRIBUTING.md'), 'utf8').matchAll(/^\| `(\w+)` \|/gm)].map((m) => m[1]));
+  const untold = Object.values(PREFIX).flat().filter((p) => p !== 'sceneSdf' && !table.has(p));
+  check('CONTRIBUTING.md lists every prefix', untold.length === 0, untold.join(' ') || `${table.size} prefixes`);
+
   const bad: string[] = [];
   for (const [f, src] of sources) {
     const dir = path.relative(path.join(ROOT, 'basics'), path.dirname(f));
@@ -206,13 +211,15 @@ const sources = new Map(glsl.map((f) => [f, code(readFileSync(f, 'utf8'))]));
 // coming back, and it would work perfectly for the one piece that added it.
 {
   const ts = walk(path.join(ROOT, 'visualization')).filter((f) => f.endsWith('.ts'));
-  const bad: string[] = [];
+  const bad: string[] = [], up: string[] = [];
   for (const f of ts) {
     const src = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
     for (const m of src.matchAll(/^\s*import\s[^;]*?from\s+'([^']+)'/gm)) {
       if (m[1].includes('artwork/')) bad.push(`${rel(f)}: ${m[1]}`);
+      if (/\/(viewer|site|tools|test)\//.test(m[1])) up.push(`${rel(f)}: ${m[1]}`);
     }
   }
+  check('visualization/ imports nothing from the pages or tools that stand on it', up.length === 0, up.join('; '));
   check('visualization/ has no static import from artwork/', bad.length === 0,
     bad.join('; ') || `${ts.length} modules checked; glob discovery only`);
 }
@@ -229,7 +236,7 @@ const sources = new Map(glsl.map((f) => [f, code(readFileSync(f, 'utf8'))]));
     'visualization/gl/renderer.ts': 'MeshLayer',
     'visualization/graph/chain.ts': 'VolumeChain',
   };
-  const files = [...walk(path.join(ROOT, 'visualization')), ...walk(path.join(ROOT, 'site'))]
+  const files = ['visualization', 'viewer', 'site'].flatMap((d) => walk(path.join(ROOT, d)))
     .filter((f) => f.endsWith('.ts'));
   const bad: string[] = [];
   for (const f of files) {
@@ -248,7 +255,7 @@ const sources = new Map(glsl.map((f) => [f, code(readFileSync(f, 'utf8'))]));
 // its code besides. Whatever a page has to know about a piece is in that piece's
 // meta.json (visualization/live.ts), so no code names one.
 {
-  const files = [...walk(path.join(ROOT, 'visualization')), ...walk(path.join(ROOT, 'site'))]
+  const files = ['visualization', 'viewer', 'site'].flatMap((d) => walk(path.join(ROOT, d)))
     .filter((f) => f.endsWith('.ts'));
   const bad: string[] = [];
   for (const f of files) {
@@ -274,7 +281,7 @@ const sources = new Map(glsl.map((f) => [f, code(readFileSync(f, 'utf8'))]));
 // The rule is therefore mechanical rather than a matter of care: an
 // `evaluate` callback declares no named functions. Anything that wants helpers
 // is arithmetic on the values that come back, and belongs on the Node side
-// where it can be read, shared and tested (`tools/tone.ts`).
+// where it can be read, shared and tested (`tools/lib/tone.ts`).
 {
   const files = [...walk(path.join(ROOT, 'test')), ...walk(path.join(ROOT, 'tools'))]
     .filter((f) => f.endsWith('.ts'));
@@ -306,7 +313,7 @@ const sources = new Map(glsl.map((f) => [f, code(readFileSync(f, 'utf8'))]));
 
 // --- line endings ------------------------------------------------------------
 //
-// Not housekeeping. `tools/fingerprint.ts` and the sequence resume guard hash
+// Not housekeeping. `tools/lib/fingerprint.ts` and the sequence resume guard hash
 // raw file BYTES, and Git for Windows converts line endings on checkout by
 // default. Without a `.gitattributes` pinning LF, the same commit produces
 // different hashes on Windows than on Linux: every `ref.json` would report
@@ -314,7 +321,7 @@ const sources = new Map(glsl.map((f) => [f, code(readFileSync(f, 'utf8'))]));
 // directory it rendered itself. A CRLF committed today is that bug arriving
 // later, on someone else's machine, with a misleading message.
 {
-  const SRC = ['basics', 'visualization', 'site', 'tools', 'test', 'artwork'];
+  const SRC = ['basics', 'visualization', 'viewer', 'site', 'tools', 'test', 'artwork'];
   const bad: string[] = [];
   for (const d of SRC) {
     for (const f of walk(path.join(ROOT, d))) {

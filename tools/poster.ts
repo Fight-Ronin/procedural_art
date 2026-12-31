@@ -12,12 +12,12 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { renderStill } from './export.ts';
-import { usePreset } from './preset.ts';
-import { pieceRefs } from './ref.ts';
-import { wholeSamples } from './samples.ts';
-import { launch, ROOT } from './session.ts';
-import { encodeWebp, POSTER } from './webp.ts';
+import { renderStill } from './lib/export.ts';
+import { usePreset } from './lib/preset.ts';
+import { pieceRefs } from './lib/ref.ts';
+import { wholeSamples } from './lib/samples.ts';
+import { launch, ROOT } from './lib/session.ts';
+import { encodeWebp, POSTER } from './lib/webp.ts';
 
 const DRAWS = 8;
 const SPP = 4;

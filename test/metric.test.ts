@@ -28,8 +28,8 @@
  * that grid, because for b -> 0 the system is dl/dxi = p_l with dp_l/dxi = 0 and
  * FORWARD EULER IS EXACT.
  */
-import { countFailures, describe, runProbe } from '../tools/probe.ts';
-import { launch } from '../tools/session.ts';
+import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, note, section } from './harness.ts';
 
 section('metric');

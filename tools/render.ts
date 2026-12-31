@@ -8,11 +8,11 @@
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { renderStillAt } from './export.ts';
-import { encodePng, encodePng16, type Image, type Image16 } from './png.ts';
-import { chosenPreset, usePreset } from './preset.ts';
-import { wholeSamples } from './samples.ts';
-import { launch, ROOT } from './session.ts';
+import { renderStillAt } from './lib/export.ts';
+import { encodePng, encodePng16, type Image, type Image16 } from './lib/png.ts';
+import { chosenPreset, usePreset } from './lib/preset.ts';
+import { wholeSamples } from './lib/samples.ts';
+import { launch, ROOT } from './lib/session.ts';
 
 interface Args {
   [k: string]: string | undefined;

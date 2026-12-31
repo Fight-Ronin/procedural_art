@@ -7,7 +7,7 @@
  * drives directly instead of through a CLI.
  */
 import type { Page } from 'playwright-core';
-import { blitTile, tiles, type Tile } from '../visualization/render/tile.ts';
+import { blitTile, tiles, type Tile } from '../../visualization/render/tile.ts';
 import type { Image, Image16 } from './png.ts';
 
 export interface StillOptions {

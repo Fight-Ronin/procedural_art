@@ -23,8 +23,8 @@
  * That is the derivative-level statement of "the axes are coupled", and it is
  * the thing a picture cannot check.
  */
-import { countFailures, describe, runProbe } from '../tools/probe.ts';
-import { launch } from '../tools/session.ts';
+import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, section } from './harness.ts';
 
 section('wave fold');

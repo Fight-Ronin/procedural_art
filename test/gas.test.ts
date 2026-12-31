@@ -26,8 +26,8 @@
  */
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { countFailures, describe, runProbe } from '../tools/probe.ts';
-import { launch, ROOT, type Session } from '../tools/session.ts';
+import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
+import { launch, ROOT, type Session } from '../tools/lib/session.ts';
 import { check, note, section } from './harness.ts';
 
 section('gas');

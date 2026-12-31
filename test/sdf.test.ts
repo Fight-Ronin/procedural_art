@@ -50,8 +50,8 @@
  * other two, which is what shows this suite measures exactness rather than
  * plausibility.
  */
-import { countFailures, describe, runProbe } from '../tools/probe.ts';
-import { launch } from '../tools/session.ts';
+import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, section } from './harness.ts';
 
 section('sdf 2d');
@@ -146,7 +146,7 @@ const LABELS: [string, string, string] = ['exact', '1-Lipschitz', 'sign'];
 const PRELUDE = `
 // Exact points on the unit circle, WITHOUT calling sin or cos.
 //
-// Measured on this driver (tools/probe.ts, 512 samples): a boundary walk built
+// Measured on this driver (tools/lib/probe.ts, 512 samples): a boundary walk built
 // from sin/cos lands up to 2e-4 off the true circle. That is larger than any
 // error this suite is looking for, so the first version of this file was
 // measuring SwiftShader's transcendentals and reporting them as sdCircle being

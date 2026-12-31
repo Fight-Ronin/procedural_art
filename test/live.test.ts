@@ -10,8 +10,8 @@
  * advances, the picture changes, pausing starts refinement), never on a
  * particular frame rate, so it stays meaningful on a slow software renderer.
  */
-import { decodePng } from '../tools/png.ts';
-import { launch } from '../tools/session.ts';
+import { decodePng } from '../tools/lib/png.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, note, section } from './harness.ts';
 
 section('live loop');

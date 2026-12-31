@@ -10,6 +10,14 @@ import {
 /** JSON-friendly form used by presets in meta.json and by the URL hash. */
 export type Snapshot = Record<string, number | number[] | boolean | string>;
 
+/** A named look in meta.json: a whole snapshot, never only what differs from the defaults. */
+export interface Preset {
+  name: string;
+  /** What the public page calls it, where the name with its dashes undone will not do. */
+  label?: string;
+  values: Record<string, unknown>;
+}
+
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }

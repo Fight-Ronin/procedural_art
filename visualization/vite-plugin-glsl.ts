@@ -154,6 +154,9 @@ export function glslPlugin(opts: { root: string }): Plugin {
      * preset you will not paste, and exploration stays lossy.
      */
     configureServer(server) {
+      // Both pages keep their root in a directory of their own, and Vite watches
+      // only that. A piece appears by its directory appearing, so watch those too.
+      server.watcher.add(path.join(root, 'artwork'));
       server.middlewares.use('/__pa/preset', (req, res) => {
         if (req.method !== 'POST') {
           res.statusCode = 405;

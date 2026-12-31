@@ -10,7 +10,7 @@
  * small regressions this exists to catch.
  */
 import path from 'node:path';
-import { fingerprint, fingerprintDiff } from '../tools/fingerprint.ts';
+import { fingerprint, fingerprintDiff } from '../tools/lib/fingerprint.ts';
 import {
   compare,
   glInfo,
@@ -18,8 +18,8 @@ import {
   readReference,
   renderReference,
   writeDiff,
-} from '../tools/ref.ts';
-import { launch, ROOT } from '../tools/session.ts';
+} from '../tools/lib/ref.ts';
+import { launch, ROOT } from '../tools/lib/session.ts';
 import { check, note, section, skip } from './harness.ts';
 
 section('reference images');

@@ -11,8 +11,8 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, existsSync, rmSync, 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { preview } from 'vite';
-import { launch, ROOT, SITE } from '../tools/session.ts';
-import { POSTER, webpSize } from '../tools/webp.ts';
+import { launch, ROOT, SITE } from '../tools/lib/session.ts';
+import { POSTER, webpSize } from '../tools/lib/webp.ts';
 import { check, note, section } from './harness.ts';
 
 section('site');

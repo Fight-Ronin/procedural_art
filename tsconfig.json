@@ -15,5 +15,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["visualization", "test", "tools", "site", "vite.config.ts", "vite.site.config.ts"]
+  "include": ["visualization", "viewer", "site", "tools", "test"]
 }

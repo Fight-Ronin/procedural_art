@@ -1,4 +1,4 @@
-import type { Tile } from './render/tile.ts';
+import type { Tile } from '../visualization/render/tile.ts';
 
 /**
  * The contract between the page and everything that drives it headlessly —

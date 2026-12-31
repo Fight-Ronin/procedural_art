@@ -10,14 +10,14 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { CODECS, evenSize, ffmpegArgs, ffmpegCommand, findFfmpeg } from '../tools/encode.ts';
-import { renderStill } from '../tools/export.ts';
-import { fingerprint, type Fingerprint } from '../tools/fingerprint.ts';
-import { manifestConflicts, type Manifest } from '../tools/manifest.ts';
-import { decodePng, encodePng, type Image } from '../tools/png.ts';
-import { frameCount, renderSequence } from '../tools/sequence.ts';
-import { launch, ROOT } from '../tools/session.ts';
-import { pieceRefs } from '../tools/ref.ts';
+import { CODECS, evenSize, ffmpegArgs, ffmpegCommand, findFfmpeg } from '../tools/lib/encode.ts';
+import { renderStill } from '../tools/lib/export.ts';
+import { fingerprint, type Fingerprint } from '../tools/lib/fingerprint.ts';
+import { manifestConflicts, type Manifest } from '../tools/lib/manifest.ts';
+import { decodePng, encodePng, type Image } from '../tools/lib/png.ts';
+import { frameCount, renderSequence } from '../tools/lib/sequence.ts';
+import { launch, ROOT } from '../tools/lib/session.ts';
+import { pieceRefs } from '../tools/lib/ref.ts';
 import { check, note, section, skip, throwsMessage } from './harness.ts';
 
 section('sequence');

@@ -16,14 +16,14 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { CODECS, ffmpegArgs, ffmpegCommand, evenSize, findFfmpeg, type Codec, type EncodeOptions }
-  from './encode.ts';
-import { fingerprint } from './fingerprint.ts';
-import { manifestConflicts, type Manifest } from './manifest.ts';
-import { chosenPreset, usePreset } from './preset.ts';
-import { wholeSamples } from './samples.ts';
-import { encodePng, type Image } from './png.ts';
-import { frameCount, renderSequence } from './sequence.ts';
-import { launch, ROOT } from './session.ts';
+  from './lib/encode.ts';
+import { fingerprint } from './lib/fingerprint.ts';
+import { manifestConflicts, type Manifest } from './lib/manifest.ts';
+import { chosenPreset, usePreset } from './lib/preset.ts';
+import { wholeSamples } from './lib/samples.ts';
+import { encodePng, type Image } from './lib/png.ts';
+import { frameCount, renderSequence } from './lib/sequence.ts';
+import { launch, ROOT } from './lib/session.ts';
 
 interface Meta {
   slug?: string;

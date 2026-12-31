@@ -24,10 +24,10 @@
  * nothing: an eight-minute print of the wrong look is only discovered by
  * remembering what the right one looked like.
  */
-import { chosenPreset, resolvePreset, type Preset } from '../tools/preset.ts';
-import { manifestConflicts, type Manifest } from '../tools/manifest.ts';
-import { fingerprint } from '../tools/fingerprint.ts';
-import { launch, ROOT } from '../tools/session.ts';
+import { chosenPreset, resolvePreset, type Preset } from '../tools/lib/preset.ts';
+import { manifestConflicts, type Manifest } from '../tools/lib/manifest.ts';
+import { fingerprint } from '../tools/lib/fingerprint.ts';
+import { launch, ROOT } from '../tools/lib/session.ts';
 import { check, note, section, throwsMessage } from './harness.ts';
 
 section('presets');

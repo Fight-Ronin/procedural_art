@@ -1,14 +1,15 @@
 /**
- * The studio page: a piece on a full window with every parameter exposed, and
+ * The viewer: a piece on a full window with every parameter exposed, and
  * the hook the headless tools drive. How a piece runs is stage.ts; what is here
  * is when it runs, the panel, the keys and the URL.
  */
-import { ShaderCompileError } from './gl/program.ts';
+import { ShaderCompileError } from '../visualization/gl/program.ts';
 import type { PaHook } from './hook.ts';
-import { glTileOrigin } from './render/tile.ts';
-import { Gui, type Preset } from './params/gui.ts';
-import { PIECES, pickPiece, type Piece } from './pieces.ts';
-import { RefusedError, Stage, type View } from './stage.ts';
+import { glTileOrigin } from '../visualization/render/tile.ts';
+import { Gui } from './gui.ts';
+import type { Preset } from '../visualization/params/store.ts';
+import { PIECES, pickPiece, type Piece } from '../visualization/pieces.ts';
+import { RefusedError, Stage, type View } from '../visualization/stage.ts';
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
 const overlay = document.getElementById('error') as HTMLPreElement;

@@ -23,8 +23,8 @@
  * radiance already goes as T^4, which IS the beaming factor, so the colour has
  * to carry none of it.
  */
-import { countFailures, describe, runProbe } from '../tools/probe.ts';
-import { launch } from '../tools/session.ts';
+import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
+import { launch } from '../tools/lib/session.ts';
 import { check, note, section } from './harness.ts';
 
 section('relativity');
