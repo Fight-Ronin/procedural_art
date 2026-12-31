@@ -1,27 +1,12 @@
 /**
- * The wave fold, and the one character that makes it work.
+ * The wave fold, nzFold3. Two properties matter and neither shows in a picture:
  *
- * `nzFold3` is four lines, and four lines is exactly the size at which a
- * function gets read, believed and never checked. Two of its properties are
- * load-bearing for the pieces that use it and neither is visible in a picture:
+ *   The displacement is bounded by nzFoldBound, from which a volume piece sizes its
+ *   bounding sphere.
  *
- *   THE DISPLACEMENT IS BOUNDED, and `nzFoldBound` says by how much. A volume
- *   piece sizes its bounding sphere from that number, so if the bound were
- *   wrong the outer filaments would be clipped against an invisible sphere —
- *   which reads as a strangely circular edge to the nebula, at a place in the
- *   image with nothing in it to blame.
- *
- *   THE SWIZZLE IS WHAT MAKES IT SWIRL. `cos(p.yzx * f)` displaces each axis by
- *   the OTHER two, which is a shear; `cos(p * f)` displaces each axis by itself,
- *   which is a separable ripple with no rotation in it anywhere. Dropping the
- *   three characters is the most plausible typo in the file, it compiles, it
- *   still produces wobbly output, and the filaments simply never appear.
- *
- * So the separable form is the control, and the property that separates them is
- * stated exactly rather than by eye: the CROSS PARTIAL d(q.x)/d(p.y) is
- * identically zero for the separable form and must not be for the real one.
- * That is the derivative-level statement of "the axes are coupled", and it is
- * the thing a picture cannot check.
+ *   The axes are coupled. cos(p.yzx * f) shears; cos(p * f) only ripples. Stated as
+ *   the cross partial d(q.x)/d(p.y), which is identically zero for the separable
+ *   form, the control, and must not be for the real one.
  */
 import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
 import { launch } from '../tools/lib/session.ts';

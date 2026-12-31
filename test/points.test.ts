@@ -1,24 +1,10 @@
 /**
- * The scatter pass: what is new about drawing points instead of a triangle.
+ * The scatter pass: what only it has. Tiling, resolution and stepping are covered
+ * by the export, render and sequence suites.
  *
- * Most of what a point pass must satisfy is already covered by discovery — the
- * export suite checks that 010 tiles bit-identically, the render suite that it
- * is resolution independent, the sequence suite that frame N means N steps.
- * Those matter a great deal and they cost nothing extra, which is the payoff
- * for building the pass as a chain pass rather than as a special case.
- *
- * What is left is the handful of properties that only a scatter pass has, and
- * they are all consequences of one decision: THE DEPOSIT TARGET IS CLEARED
- * EVERY STEP. Persistence is a downstream buffer pass's job. The alternative —
- * letting the points blend into a target nobody clears — is one fewer buffer
- * and it works perfectly for about a day, until something asks the chain to run
- * a different number of times than it used to. A still that seeks, a sequence
- * that steps, a tile plan, a resumed video and a preview would then all disagree
- * about how many points are in the picture, and every one of them would look
- * plausible on its own.
- *
- * That failure is invisible in a single image, so it is measured rather than
- * looked at.
+ * The deposit target is cleared every step, and persistence is a buffer pass's job.
+ * Otherwise a still that seeks and a sequence that steps would disagree about how
+ * many points are in the picture, and each would look plausible alone.
  */
 import { launch } from '../tools/lib/session.ts';
 import { check, note, section } from './harness.ts';

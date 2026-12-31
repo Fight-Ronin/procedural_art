@@ -1,28 +1,12 @@
 /**
  * The display encode, on the Node side.
  *
- * Anything that averages, downsamples or compares rendered pixels has to undo
- * the sRGB encode first. Averaging encoded values is a well-known error and not
- * a small one: the encode is concave, so by Jensen's inequality a bimodal patch
- * of black-and-white pixels averages DARKER than a smooth patch carrying the
- * same light. A picture with sub-pixel contrast then reads as though its
- * brightness depends on resolution when only its sharpness does. Measured on
- * 007 — thin dark linework on pale paper, the worst case in this repo — that
- * artefact alone was 5.47/255 of an apparent 9.64/255 drift across a resolution
- * ladder, and it took a long time to stop being blamed on the artwork.
+ * Whatever averages, downsamples or compares rendered pixels undoes the sRGB
+ * encode first. The encode is concave, so encoded values average darker than the
+ * light they carry, and fine contrast would read as a change of brightness.
  *
- * This module exists because that arithmetic was written twice, in
- * `test/render.test.ts` and `tools/ladder.ts`, which is one more copy than a
- * fact this subtle should have.
- *
- * IT ALSO HAS TO RUN HERE RATHER THAN IN THE PAGE. The reduction used to be a
- * closure passed to `page.evaluate`, which Playwright serialises as source
- * text — and the TypeScript loader rewrites named arrow functions to reference
- * an `__name` helper that exists only in the module scope it came from. The
- * browser saw `ReferenceError: __name is not defined`, the whole render suite
- * aborted, and 54 checks silently stopped running while the summary still
- * reported a number. Pixel arithmetic has no reason to be in the browser at
- * all: the page renders, Node reduces.
+ * It runs in Node and not in the page: the TypeScript loader adds an `__name`
+ * helper that a closure passed to page.evaluate cannot see.
  */
 
 /** 8-bit encoded sample (0..255) to linear light (0..1). */
@@ -38,27 +22,12 @@ export function linearToSrgb(c: number): number {
 }
 
 /**
- * Box-downsample a square RGBA image to `out` x `out`, averaging in linear
- * light and re-encoding, so the result is still in familiar 0..255 units.
+ * Box-downsample a square RGBA image to `out` x `out`, averaging in linear light and
+ * re-encoding to 0..255.
  *
- * `out` MUST DIVIDE `size`, and the reason is grid alignment rather than
- * tidiness. Two renders of the same picture are compared by reducing both to
- * the same `out` grid, and that comparison is only meaningful if cell (i,j)
- * covers the same REGION OF THE PICTURE in each. With a remainder it does not:
- * 110px into 27 cells puts the first boundary at 4.55% of the image height,
- * 330px into 27 puts it at 3.94%, and the misalignment wanders across the grid
- * from there. Every cell then straddles a slightly different piece of the
- * image, which on a picture made of thin vertical columns reads as a per-cell
- * difference that looks exactly like resolution dependence and is not.
- *
- * 006 was the only caller with a non-dividing pair, and it carried the loosest
- * per-cell tolerance in the suite. Two thirds of that number turned out to be
- * this function rather than the artwork.
- *
- * Refusing is better than coping. Boxes of unequal size can be averaged
- * correctly by counting the pixels that land in each — but that fixes the
- * weighting while leaving the misalignment, so it would return a defensible
- * number that still answers the wrong question.
+ * `out` must divide `size`. Otherwise cell (i, j) of two renders covers different
+ * regions of the picture, and the misalignment reads as dependence on resolution.
+ * Weighting unequal boxes would not fix that, so it is refused.
  */
 export function reduceLinear(px: ArrayLike<number>, size: number, out: number): number[] {
   if (size % out !== 0) {

@@ -1,22 +1,13 @@
 /**
- * Resolution stability of the antialiasing primitives.
+ * Resolution stability of the antialiasing primitives: the amount of ink is the
+ * same at every output resolution.
  *
- * The property under test is not "does the edge look smooth" — every
- * formulation looks smooth, including the wrong one this directory replaced.
- * It is that the AMOUNT OF INK IS THE SAME AT EVERY OUTPUT RESOLUTION, which
- * is what the eye cannot check and what a print exposes immediately.
+ * Each probe integrates a coverage function over a domain fixed in domain units,
+ * at several pixel footprints, and compares the results with each other and with
+ * the exact area. test/render.test.ts can say that a piece drifted; this says
+ * which primitive did.
  *
- * So each probe integrates the coverage function numerically over a domain
- * that is fixed in DOMAIN units, at several pixel footprints, and asks whether
- * the answers agree with each other and with the exact geometric area. A
- * quadrature inside a shader is unusual for a test, but it is the only way to
- * ask the question directly: the alternative — render a piece at two sizes and
- * compare means — is what `test/render.test.ts` already does, and it can only
- * say that something drifted, never which primitive drifted.
- *
- * The last channel of the band probe is a CONTROL running the old, biased
- * formulation. It must FAIL. A stability test that would also pass on the
- * broken code is not a test.
+ * Control: the biased formulation must fail.
  */
 import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
 import { launch } from '../tools/lib/session.ts';

@@ -4,9 +4,7 @@ dist-site/
 *.local
 .DS_Store
 
-# Renders. `out/` is where every export lands and a 4000px print is 30 MB, so it
-# does not travel with the repo — which is why `poster.webp` and `ref.png` sit in
-# the piece directory itself rather than in here.
+# Renders. The committed pictures, poster.webp and ref.png, sit beside the shaders.
 artwork/*/out/
 artwork/out/
 

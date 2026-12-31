@@ -1,12 +1,7 @@
 /**
- * Mesh passes (visualization/gl/mesh.ts) and 020, the first piece made of them.
- *
- * Two claims are worth a machine. A mesh layer is drawn at the output's own
- * resolution, so tiles must reproduce the whole frame BYTE FOR BYTE: that broke
- * twice while it was written, once from triangles clipped at a tile's edge and
- * once from a viewport whose size was not a power of two. And every pass of 020
- * divides a mass of light by the area it covers, so defocus may move light but
- * not make any.
+ * Mesh passes (visualization/gl/mesh.ts) and 020. Tiles reproduce the whole frame
+ * byte for byte; and every pass of 020 divides a mass of light by the area it
+ * covers, so defocus moves light and makes none.
  */
 import { buildPiece, type ShaderModule } from '../visualization/piece.ts';
 import { launch } from '../tools/lib/session.ts';

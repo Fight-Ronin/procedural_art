@@ -64,20 +64,10 @@ export async function launch(port = 5199, configFile = VIEWER): Promise<Session>
   const origin = `http://localhost:${port}`;
 
   /**
-   * Wait for the page's hook, and say what actually went wrong if it never
-   * appears.
-   *
-   * There are two places a shader can fail and they used to report very
-   * differently. A GLSL compile error reaches `window.__pa.error` and every
-   * tool prints it with the file and line — that path is good. But a failure in
-   * the Vite plugin (a bad `#include` path, or a uniform colliding with a viz
-   * built-in) happens BEFORE the module loads, so `window.__pa` is never
-   * defined at all and the wait simply expired: thirty seconds of nothing
-   * followed by `TimeoutError`, with the real message sitting in the server log
-   * where a CLI user never looks. Measured while writing 007, which declared a
-   * `uFrame` uniform: the refusal was correct, immediate and invisible.
-   *
-   * Vite reports these by injecting an error overlay into the DOM, so read it.
+   * Wait for the page's hook, and say what went wrong if it never appears. A GLSL
+   * error reaches `window.__pa.error`. A failure in the Vite plugin (a bad
+   * `#include`, a redeclared built-in) happens before the module loads, so it is read
+   * from the overlay Vite puts in the DOM.
    */
   async function waitForHook(): Promise<void> {
     try {

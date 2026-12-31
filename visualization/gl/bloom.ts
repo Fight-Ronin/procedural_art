@@ -2,27 +2,14 @@ import { PingPong, type FloatFormat } from './fbo.ts';
 import { createProgram, Uniforms, type ShaderModule } from './program.ts';
 
 /**
- * The bloom halo: a whole frame rendered small, thresholded, and blurred.
+ * The bloom halo: a whole frame rendered small, thresholded and blurred.
  *
- * WHY IT IS SIZED ABSOLUTELY. Post-processing and byte-identical tiled export
- * are in real conflict — a spatial kernel reads neighbours, so a tile cannot be
- * rendered independently. Apron tiles would fix it at a cost that grows with
- * the kernel, and a bloom kernel is deliberately huge. The way out is the move
- * this repo already made for simulation grids: fix the buffer's size in TEXELS
- * ON THE SHORT SIDE and build it once for the whole frame before any tile. Then
- * nothing a tile can observe changes with the tiling, and `test/export.test.ts`
- * keeps passing without being weakened.
+ * Its size is absolute, in texels on the short side, and it is built once for the
+ * whole frame before any tile. A tile therefore cannot observe the tiling, and the
+ * halo has the same shape at every output size. A wide halo loses nothing at 256 px.
  *
- * It costs an approximation and the approximation is free. Bloom is a wide,
- * low-frequency halo; computing it from a 256px render and sampling it
- * bilinearly at 4000px is what a mip pyramid does, for the same reason. The
- * bonus is that the halo is then identical at every output size — the same
- * property `basics/aa` exists for, reached from the other direction. A bloom
- * measured in output pixels would be a different picture on a print.
- *
- * The source render is a plain draw of the artwork at that size, outside the
- * accumulator, so it is a pure function of (seed, frame, aspect, size) like
- * everything else here.
+ * The source is a plain draw of the artwork outside the accumulator, so it is a
+ * function of (seed, frame, aspect, size) only.
  */
 export class Bloom {
   private gl: WebGL2RenderingContext;

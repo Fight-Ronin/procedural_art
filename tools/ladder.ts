@@ -1,20 +1,12 @@
 /**
- * Overall ink level across a ladder of output sizes.
+ * Mean brightness across a ladder of output sizes.
  *
  *   npm run ladder -- 001
  *   npm run ladder -- 001 --sizes 300,600,900,1800
  *
- * `test/render.test.ts` compares two resolutions and asserts a bound. This
- * prints the trend across four or five, which answers a different question: not
- * "did it pass" but "which way is it going and does it settle". A piece can sit
- * just inside the tolerance at 300 vs 900 and still be walking steadily in one
- * direction, and at 4000px for print that walk is the whole story.
- *
- * The number reported is the mean of the encoded 8-bit image. It is deliberately
- * the crudest possible statistic: anything resolution-dependent in the shading —
- * an edge width in pixels, a marcher whose step count changes what it finds, an
- * effect whose sample count is tied to the output — moves it, and nothing else
- * does, because the piece is otherwise the same picture.
+ * test/render.test.ts bounds the difference between two sizes. This shows the
+ * trend: whether it settles or keeps walking, which decides a 4000 px print. The
+ * mean moves only when the shading depends on resolution.
  */
 import { renderStill } from './lib/export.ts';
 import { pieceRefs } from './lib/ref.ts';

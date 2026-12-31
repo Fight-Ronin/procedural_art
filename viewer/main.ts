@@ -275,15 +275,10 @@ load(piece);
 requestAnimationFrame(tick);
 
 /**
- * Put the piece at an exact buffer size and an exact frame, ready to draw.
- *
- * Every headless entry point that takes a `frame` goes through here, so `frame`
- * means one thing everywhere: the simulation has been stepped exactly that many
- * times since seeding. The seek is unconditional rather than memoised — a cache
- * here would have to be invalidated by the seed, the piece, every parameter and
- * the grid size, and getting that wrong is silent (a render of the wrong
- * moment, which looks like a plausible image). The one caller that cannot
- * afford it, renderTile, says so and seeks once for the whole tile plan.
+ * Put the piece at an exact buffer size and an exact frame, ready to draw. Every
+ * headless entry point that takes a `frame` goes through here. The seek is
+ * unconditional: a stale cache would silently render another moment. renderTile
+ * seeks once for its whole plan instead.
  */
 function place(w: number, h: number, frame: number): void {
   builtins.paused = true;

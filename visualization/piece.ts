@@ -120,16 +120,8 @@ export interface PieceMeta {
   presets?: Preset[];
   /**
    * Which of `presets` the headless renderers use when no `--preset` is passed.
-   *
-   * One field rather than one per output block: a piece almost always has a
-   * single canonical appearance, and having to name it separately in `still`,
-   * `poster` and `video` is three chances to update two of them.
-   *
-   * Deliberately NOT used by `tools/lib/ref.ts`. A reference image is a regression
-   * detector for the shader as written, so it stays pinned to the declared
-   * defaults; a poster is presentation, so it follows the piece's chosen
-   * look. Tying the reference to a preset would mean re-approving every
-   * reference whenever a look was re-captured.
+   * tools/lib/ref.ts ignores it: a reference pins the declared defaults, so that
+   * capturing a look again does not mean approving every reference again.
    */
   preset?: string;
   /**
@@ -147,16 +139,10 @@ export interface PieceMeta {
   volume?: VolumeConfig;
   meshes?: MeshConfig[];
   /**
-   * Run the passes substep by substep — every pass once, in order, then every
-   * pass again — instead of each pass running all its substeps before the next
-   * starts.
-   *
-   * The default order is right for a chain that is a pipeline (011: agents,
-   * then their deposit, then the trail). It is wrong for ONE update split
-   * across passes for efficiency: 014 computes eps eps' grad phi once per cell
-   * in one pass so the update pass can read it at the eight neighbours, and
-   * with the default order the update would run twelve times against a flux
-   * computed once. Requires two or more buffer passes with equal substeps.
+   * Run every pass once, in order, then every pass again, instead of all substeps of
+   * one before the next starts. For one update split across passes (014 computes a
+   * flux in one and reads it in another); the default order suits a pipeline (011).
+   * Requires two or more buffer passes with equal substeps.
    */
   lockstep?: boolean;
   /**
@@ -194,16 +180,9 @@ export interface Piece {
 export const DIR_PATTERN = /^\d{3}-[a-z0-9-]+$/;
 
 /**
- * Turn the piece's `display` block into two ordinary parameters.
- *
- * They could have been renderer fields read straight from meta.json, and that
- * would have been less code and worse: parameters already get a GUI row, a
- * slot in the URL hash and a slot in a captured preset, and exposure is exactly
- * the sort of thing you find by dragging and then want to keep. Declaring them
- * here rather than in the shader is what lets viz own the transform while the
- * artwork still owns the choice of it.
- *
- * `schema.ts` reserves both names, so an artwork cannot shadow them.
+ * Turn the piece's `display` block into two ordinary parameters, so exposure and
+ * tonemap get a row in the panel, a place in the URL and one in every preset.
+ * `schema.ts` reserves both names.
  */
 function displayParams(where: string, d: DisplayConfig | undefined): ParamSpec[] {
   const name = d?.tonemap ?? 'aces';
@@ -267,13 +246,9 @@ function mergeParams(mods: ShaderModule[]): ParamSpec[] {
 }
 
 /**
- * Build one piece from a directory, refusing anything ambiguous.
- *
- * Every throw here replaces a compile error the hand-written imports used to
- * give for free. A piece that half-loads is worse than one that does not load:
- * the id in `meta.json` is what `npm run render -- 003` looks up and what the
- * URL selects, so an id that disagrees with its directory means the CLI and the
- * page can quietly be looking at different artworks.
+ * Build one piece from a directory, refusing anything ambiguous. The CLI finds a
+ * piece by its directory, the page by `meta.id`: where they disagree, the two would
+ * quietly look at different artworks.
  */
 export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, ShaderModule>): Piece {
   const where = `artwork/${dir}`;

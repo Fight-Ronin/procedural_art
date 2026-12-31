@@ -105,7 +105,7 @@
       }
     }
   ],
-  "notes": "The first piece that makes its own light. Emission-absorption volume integration, which forced basics/volume. Radiance runs past 1 in the hot cores, so it is the piece the float accumulator and the bloom pass were built for.",
+  "notes": "An emission-absorption volume that makes its own light. Radiance runs past 1 in the hot cores, which is what its bloom is for.",
   "ref": {
     "size": 104,
     "draws": 2,

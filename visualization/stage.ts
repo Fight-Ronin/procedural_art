@@ -1,23 +1,14 @@
 /**
- * One piece, running. The only place that knows how.
- *
- * The viewer, the exporter behind it and the public page show the same pieces,
- * and each page used to carry its own copy of this: compile the passes, seed,
- * step, accumulate, build the halo, present. Copies drift without a sound. The
- * device guard was wired into one and not the other, so a phone without
- * EXT_float_blend got black pictures from the page no test opened; mesh passes
- * and volumes had to be plugged in twice. A new kind of pass is now plugged in
- * here, once.
+ * One piece, running. The only place that knows how; the viewer, the exporter
+ * behind it and the public page all stand on it.
  *
  *   load            compile a piece, or refuse with the reason
  *   seek            stand on frame N: seeded, then stepped N times
  *   step, advance   go on from there
  *   sample, show    add samples of one view, and put them on the canvas
  *
- * WHAT IT DOES NOT DO IS DECIDE. When to step, what a frame may cost, where the
- * visitor is looking, when a picture is out of date: those belong to the caller,
- * because there the two pages really are different. A policy that moves in here
- * is how this file would become a second main.ts.
+ * It does not decide. When to step, what a frame may cost, where the visitor is
+ * looking: those belong to the caller, because there the pages differ.
  */
 import bloomShader from 'virtual:pa-bloom';
 import resolveShader from 'virtual:pa-resolve';
@@ -259,15 +250,9 @@ export class Stage {
   /**
    * Set the display transform, and build the halo if the piece asks for one.
    *
-   * The transform lives in the store like any parameter, so panels, URLs and
-   * presets carry it, but the resolve pass consumes it and that does not go
-   * through dress(). Doing it here, on the one road to a resolved picture, is
-   * what keeps a preview and an export from having different transforms.
-   *
-   * The halo is a whole-frame object: every tile of one frame wants the same
-   * texture, which is why a tiled export stays byte-identical. So it is keyed on
-   * everything that can change it, and `size` and `origin` are deliberately not
-   * in the key.
+   * This is the one road to a resolved picture, so a preview and an export cannot
+   * differ in it. The halo belongs to the whole frame: it is keyed on everything that
+   * can change it, and `size` and `origin` are deliberately not in the key.
    */
   private halo(v: View): void {
     const r = this.renderer, value = (name: string, or: number) => (this.store.get(name) as number) ?? or;

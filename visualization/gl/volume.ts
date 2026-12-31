@@ -5,19 +5,16 @@ import { VOLUME_HEAD } from '../build/preamble.ts';
 /**
  * Volume passes: a simulation on a three-dimensional grid.
  *
- * WebGL2 can sample a 3D texture but only draw into one slice of it at a time,
- * and a pass that changes framebuffer a hundred times costs more than its
- * arithmetic. So a field lives in one of two places:
+ * WebGL2 draws into one slice of a 3D texture at a time, and changing framebuffer
+ * per slice costs more than the arithmetic. So a field lives in one of two places:
  *
- *   atlas   a 2D texture with one tile per z slice, each tile inside a border
- *           of one wrapped texel. A step writes the whole grid in one draw, and
- *           the hardware still filters x and y. For anything the solver updates.
- *   solid   a real 3D texture, written slice by slice. One fetch per trilinear
- *           read, so it is what the picture marches through.
+ *   atlas   a 2D texture with one tile per z slice, each inside a border of one
+ *           wrapped texel. One draw writes the whole grid: for state.
+ *   solid   a 3D texture, written slice by slice. One fetch per trilinear read:
+ *           for what the picture marches through.
  *
- * The passes and fields are the piece's (meta.json); the one operation built in
- * is the Poisson solve that makes a velocity field divergence-free, because it
- * is a recursion over grids and not a shader.
+ * The one operation built in is the Poisson solve, because it is a recursion over
+ * grids and not a shader.
  */
 export type VolumeFormat = 'rgba16f' | 'r16f' | 'rg16f' | 'r32f' | 'r8';
 type Grid = [number, number, number];

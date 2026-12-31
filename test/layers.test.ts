@@ -1,20 +1,7 @@
 /**
- * The boundaries between the layers, enforced instead of merely written down.
- *
- * `CONTRIBUTING.md` states the rules that keep this repo from rotting as the
- * number of pieces grows — `basics/` is pure, `artwork/` holds no TypeScript,
- * names are prefixed by domain, nothing registers a piece. Every one of them
- * was prose only, which is the weakest form a rule can take: a convention with
- * no check is followed exactly as long as someone remembers it, and the first
- * violation is usually invisible because it compiles and renders correctly.
- *
- * The failure mode is specific and slow. `basics/` reading one uniform makes
- * the library non-portable and the artwork's behaviour depend on something it
- * did not pass in; the *next* such read is then easy to justify by the first.
- * Nothing goes red. The repo simply stops being three layers, some months
- * after it stopped being three layers.
- *
- * All of this is filesystem work, so the suite runs first and costs nothing.
+ * The boundaries between the layers, enforced. CONTRIBUTING.md states the rules; a
+ * breach compiles and renders, so nothing else would report it. All of this is
+ * filesystem work, so the suite runs first.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -151,7 +138,7 @@ const sources = new Map(glsl.map((f) => [f, code(readFileSync(f, 'utf8'))]));
     dirs.every((d) => d in PREFIX),
     `basics/: ${dirs.join(' ')}  declared: ${Object.keys(PREFIX).join(' ')}`);
 
-  // The table a person reads is in CONTRIBUTING.md, and had fallen eight behind.
+  // The table a person reads is in CONTRIBUTING.md.
   const table = new Set([...readFileSync(path.join(ROOT, 'CONTRIBUTING.md'), 'utf8').matchAll(/^\| `(\w+)` \|/gm)].map((m) => m[1]));
   const untold = Object.values(PREFIX).flat().filter((p) => p !== 'sceneSdf' && !table.has(p));
   check('CONTRIBUTING.md lists every prefix', untold.length === 0, untold.join(' ') || `${table.size} prefixes`);

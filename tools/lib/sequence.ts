@@ -1,22 +1,10 @@
 /**
- * Frame sequence rendering: the same tile machinery as a still, run forward in
- * time.
+ * Frame sequences: the tile machinery of a still, run forward in time.
  *
- * The whole design rests on one invariant, and it is worth stating plainly
- * because everything else follows from it:
- *
- *   Frame N of a sequence is bit-identical to a still rendered at frame N.
- *
- * That is not free. A sequence STEPS — seek once to the first frame, then
- * advance one frame at a time, because re-deriving a stateful piece from the
- * seed for every frame would make an 1800-frame render quadratic. A still
- * SEEKS — it re-derives frame N from the seed, because it has nowhere else to
- * start from. Two different code paths reaching the same pixels is exactly the
- * kind of thing that quietly stops being true, so `test/sequence.test.ts`
- * compares them byte for byte rather than trusting the argument above.
- *
- * The consequence for the caller: never step and seek in the same run. Seek
- * once at the start, then only advance.
+ * Frame N of a sequence is bit-identical to a still of frame N, although a
+ * sequence steps and a still seeks from the seed. test/sequence.test.ts compares
+ * them. Seek once at the start, then only advance: seeking every frame would cost
+ * O(N^2) steps.
  */
 import type { Page } from 'playwright-core';
 import { renderFrame, type StillOptions } from './export.ts';

@@ -82,7 +82,7 @@
     "frame": 12,
     "seed": 0
   },
-  "notes": "An aurora from directly underneath. Every ray runs along the magnetic field, all parallel, and looking up the field they converge on one point: the auroral corona.\n\nThe arcs are vortex sheets by the blob method (Krasny 1986), 5 arcs of 768 vortices, each reading every other. They are drawn as splines through the vortices, so there is no velocity grid and no Poisson solve, and the curls stay sharp however far they are stretched. A pixel is one line integral through the resulting flat map, weighted by altitude; no volume is stored.\n\nThe first prototype carried the light on a 2D grid and was soft at every edge. Moving to curves is what made the hem a line.\n\nBy hand, not computed: the altitude profiles, the display colours, the rays, the red line's lag, how much light a stretched arc keeps (uFeed), and all speeds.",
+  "notes": "An aurora from directly underneath. Every ray runs along the magnetic field, and looking up the field they converge on one point: the auroral corona.\n\nThe arcs are vortex sheets by the blob method (Krasny, 1986), 5 arcs of 768 vortices, drawn as splines, so the curls stay sharp however far they stretch. A pixel is one line integral through that flat map, weighted by altitude; no volume is stored.\n\nSet by hand: the altitude profiles, the display colours, the rays, the red line's lag, how much light a stretched arc keeps (uFeed), and all speeds.",
   "presets": [
     {
       "name": "curtain",

@@ -1,54 +1,22 @@
 /**
- * Are the 2D primitives actually distances?
+ * Are the 2D primitives actually distances? An inexact field still renders a
+ * plausible picture, but pxSize() is the right footprint only where |grad d| = 1,
+ * and opRound and opOnion move a boundary by a given amount only for a true
+ * distance.
  *
- * Every field in `sdf/prim2d.glsl` renders a plausible picture whether or not
- * it is exact, because `aaStep` only ever looks at the sign and at values very
- * close to zero. So the two things exactness buys are both invisible on screen:
+ * The test is against the definition: walk the shape's boundary, take the minimum
+ * distance from the query point, compare. Three things keep that honest:
  *
- *   * antialiasing width. `pxSize()` is the correct footprint ONLY because
- *     |grad d| = 1. Where the field is steeper the edge comes out thin, where
- *     it is shallower the edge comes out soft, and both read as a rendering
- *     choice rather than a bug.
- *   * composition. `opRound`, `opOnion`, offsetting a stroke by its half-width
- *     all mean "move the boundary by exactly this much", which is only true of
- *     a real distance.
+ *   1. The walk lands on every kink (vertices, arc ends, joins), where a sampled
+ *      minimum would err to first order. `M` is a multiple of the piece count.
+ *   2. A second, fine walk refines around the coarse winner, which puts the
+ *      sampling error far below float32 noise.
+ *   3. The walk uses no trigonometry: this driver's sin and cos miss the circle by
+ *      up to 2e-4. sdNgon calls them itself, so it measures that error at run time
+ *      and widens its tolerance by it.
  *
- * The test is against the DEFINITION, not against a gradient: walk the shape's
- * own boundary, take the minimum distance from the query point, compare. No
- * derivatives, so no medial-axis exclusions and nothing to tune.
- *
- * THREE THINGS MAKE THAT COMPARISON HONEST, and the first version of this file
- * had none of them. Each cost a run of false failures on primitives that were
- * already correct, which is the expensive kind of wrong test: it points at the
- * code under test instead of at itself.
- *
- *   1. The walk lands exactly on every KINK — polygon vertices, the ends of an
- *      arc, the joins of a rounded box. At a smooth point a sampled minimum
- *      errs by O(step^2 / d); at a kink the error is first-order in the step,
- *      because the true minimum sits at a corner of the parametrisation. So the
- *      walk is piecewise with an equal share of t per piece and `M` is a
- *      multiple of the piece count. (sdBox: 600 failures before, 0 after.)
- *   2. A second, fine walk refines around the coarse winner. The analytic error
- *      bound it replaced modelled the boundary as locally straight, which holds
- *      for a segment and understates a curve — a circle of radius R seen from
- *      distance d recedes from its nearest point by s^2 R / (2 d |R - d|), not
- *      s^2 / (2 d). Refining drops the sampling residual four orders below
- *      float32 noise, so there is no geometry left in the tolerance to get
- *      wrong.
- *   3. The walk uses NO TRIGONOMETRY. Measured on this driver, a boundary built
- *      from sin/cos lands up to 2e-4 off the true circle — larger than anything
- *      this suite looks for, so the test was reporting SwiftShader's
- *      transcendentals as sdCircle being inexact. The half-angle rational
- *      parametrisation is ordinary arithmetic and lands within 1e-7. sdNgon
- *      calls atan/cos/sin itself and cannot dodge this, so it measures the
- *      driver's error at runtime and widens its own tolerance by it.
- *
- * The last probe is a CONTROL. `max(|p.x| - b.x, |p.y| - b.y)` is the box
- * everyone writes first: right sign, right zero set, 1-Lipschitz, and wrong —
- * it is the Chebyshev distance, so it under-reports by up to a factor of
- * sqrt(2) diagonally outside a corner. It must fail exactness and pass the
- * other two, which is what shows this suite measures exactness rather than
- * plausibility.
+ * Control: max(|p.x| - b.x, |p.y| - b.y), the Chebyshev box. It has the right sign
+ * and zero set and is 1-Lipschitz, and must fail exactness alone.
  */
 import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
 import { launch } from '../tools/lib/session.ts';

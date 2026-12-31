@@ -87,7 +87,7 @@
       }
     }
   ],
-  "notes": "The piece that forced basics/sdf/prim2d. Hard-edged geometry: a quadtree whose depth comes from a low-frequency field, each leaf carrying a stroked 2D SDF mark. Reads no screen-space derivative — an exact distance means the pixel footprint of the field is pxSize() times the world scale, known analytically. Reads no uQuality either: gating would move the cell boundaries, so the preview would be a different drawing from the print.",
+  "notes": "A quadtree whose depth follows a low-frequency field; each leaf carries one stroked mark. The distances are exact, so edge widths come from pxSize() and no derivative is read. Nor is uQuality: it would move the cell boundaries, and the preview would be another drawing than the print.",
   "ref": {
     "size": 176,
     "draws": 2,

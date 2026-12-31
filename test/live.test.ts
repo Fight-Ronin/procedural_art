@@ -1,14 +1,9 @@
 /**
- * The live animation loop.
+ * The live animation loop, run as a person would. Every other suite stops the loop
+ * and drives each draw itself.
  *
- * Every other suite calls `stopLoop()` and drives each draw itself, which means
- * the path the user actually looks at all day — requestAnimationFrame, the
- * frame-advance arithmetic, the per-frame simulation step, the accumulate/reset
- * policy — was not covered by anything. This runs the page as a person would.
- *
- * Assertions are on behaviour that must hold regardless of speed (the clock
- * advances, the picture changes, pausing starts refinement), never on a
- * particular frame rate, so it stays meaningful on a slow software renderer.
+ * Assertions hold at any speed (the clock advances, the picture changes, pausing
+ * starts refinement) and never name a frame rate.
  */
 import { decodePng } from '../tools/lib/png.ts';
 import { launch } from '../tools/lib/session.ts';

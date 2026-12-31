@@ -102,7 +102,7 @@
       }
     }
   ],
-  "notes": "First stateful piece. Forced the pass chain: float ping-pong targets at their own resolution, substeps, an init step, and self-reading feedback. Simulation at half display resolution with detail recovered in the image pass — the print strategy for stateful work.",
+  "notes": "Reaction-diffusion, lit as a relief. The simulation runs on a fixed grid, because the grid sets the scale of the pattern; the image pass adds the detail a print needs.",
   "ref": {
     "size": 160,
     "draws": 2,

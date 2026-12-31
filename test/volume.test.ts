@@ -1,23 +1,10 @@
 /**
- * Is the volume integrator actually the integral?
+ * Is the volume integrator actually the integral? The property is exactness at any
+ * step size against volSlab, the closed form for a uniform slab: otherwise a
+ * preview and a print differ in brightness.
  *
- * A marching loop that accumulates emission produces a plausible glow whichever
- * way it is written, and the two common ways differ by something invisible on
- * any single image: whether the answer depends on the step count. The
- * first-order form, `L += T * sigma * h * Le`, converges to the same place as
- * the step shrinks, so a picture rendered with it looks fine — and then quietly
- * changes brightness when the marcher's budget changes, which for this repo
- * means the preview and the print are different pictures for a reason nobody
- * can see in either one.
- *
- * So the property under test is not convergence. It is EXACTNESS AT ANY STEP
- * SIZE, against the closed form for a uniform slab, which the module states
- * itself in `volSlab`. Marching a constant medium in N steps must land on the
- * analytic answer for every N, not merely for large N.
- *
- * The control is the first-order form. It must fail at coarse steps and pass at
- * fine ones — a control that failed everywhere would leave open the suspicion
- * that the comparison is broken rather than the formula.
+ * Control: the first-order form L += T * sigma * h * Le, which must fail at coarse
+ * steps and pass at fine ones.
  */
 import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
 import { launch } from '../tools/lib/session.ts';

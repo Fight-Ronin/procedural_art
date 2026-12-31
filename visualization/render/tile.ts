@@ -1,16 +1,11 @@
 /**
- * Splitting a large output into renderable tiles.
+ * Splitting a large output into tiles, which bounds memory and keeps each draw
+ * under the GPU driver's watchdog.
  *
- * Two reasons tiling exists, and only one of them is memory: a print-size
- * render also has to stay under the GPU driver's watchdog, which resets the
- * context if a single draw takes a couple of seconds. Tiles bound both.
- *
- * Correctness rests on one property, which test/export.test.ts pins: a tiled
- * render must be BIT-IDENTICAL to an untiled one. That holds because every
- * quantity an artwork sees is global — `mainImage` receives `gl_FragCoord +
- * uTileOrigin`, `artCoord` and `pxSize` divide by `uFullRes`, and the per-sample
- * RNG is seeded from the global pixel. Nothing in an artwork can observe the
- * tiling. Any seam is therefore a bug in viz, not a tolerance to widen.
+ * A tiled render is BIT-IDENTICAL to an untiled one (test/export.test.ts), because
+ * everything an artwork sees is global: fragCoord carries uTileOrigin, artCoord and
+ * pxSize divide by uFullRes, and the RNG is seeded from the global pixel. A seam is
+ * a bug in the engine, not a tolerance to widen.
  */
 
 export interface Tile {
@@ -21,27 +16,16 @@ export interface Tile {
 }
 
 /**
- * Cover `fullW` x `fullH` with tiles of at most `max` on a side.
+ * Cover `fullW` x `fullH` with tiles of at most `max` on a side. Two constraints
+ * keep the output bit-identical to an untiled render:
  *
- * Two constraints shape this, and both exist to keep tiled output bit-identical
- * to untiled:
+ * 1. Tile origins are even. Derivatives are taken across 2x2 quads aligned to the
+ *    framebuffer, so an odd origin pairs different pixels. `max` is rounded down
+ *    to even.
+ * 2. The layout is enumerated bottom-up, in GL space. Top-down, an odd output height
+ *    would make every interior origin odd.
  *
- * 1. **Tile origins must be even.** `fwidth` and the other derivative functions
- *    are computed across 2x2 rasterizer quads aligned to the framebuffer. Give a
- *    tile an odd origin and its quad grid is offset from the untiled one, so
- *    pixels that shared a quad no longer do and the derivative — an
- *    antialiasing width, in practice — comes out slightly different. 001's
- *    contours showed this as a few thousand differing bytes on an odd split
- *    while every even split was exact. So `max` is rounded down to even.
- *
- * 2. **The layout is enumerated in GL space**, bottom-up, and converted to
- *    image space per tile. Laying out top-down instead would make an interior
- *    tile's GL origin `fullH - k*max`, which is odd whenever the output height
- *    is odd — undoing constraint 1 for half of all output sizes.
- *
- * The last row and column are short rather than overhanging: rendering past the
- * edge wastes work, and an overhanging tile would have to be cropped on
- * readback, which is where one-pixel seams come from.
+ * The last row and column are short and do not overhang.
  */
 export function tiles(fullW: number, fullH: number, max: number): Tile[] {
   if (!Number.isInteger(fullW) || !Number.isInteger(fullH) || fullW < 1 || fullH < 1) {
@@ -62,16 +46,9 @@ export function tiles(fullW: number, fullH: number, max: number): Tile[] {
 }
 
 /**
- * `uTileOrigin` for a tile, in GL's pixel space.
- *
- * Tiles are described top-left down, because that is what the assembled image,
- * the PNG and every human are. `gl_FragCoord` counts from the BOTTOM, so the
- * offset the shader adds has to be flipped: a tile occupying image rows
- * [y, y+h) sits at GL rows [fullH - y - h, fullH - y).
- *
- * Getting this wrong is invisible with a single tile — the flip is the identity
- * when the tile is the whole image — and scrambles vertical placement with any
- * other split, which is exactly how it first showed up here.
+ * `uTileOrigin` for a tile, in GL's pixel space. Tiles are described from the top
+ * left and `gl_FragCoord` counts from the bottom, so image rows [y, y+h) sit at GL
+ * rows [fullH - y - h, fullH - y). A mistake here is invisible with a single tile.
  */
 export function glTileOrigin(tile: Tile, fullH: number): [number, number] {
   return [tile.x, fullH - tile.y - tile.h];

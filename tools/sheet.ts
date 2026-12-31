@@ -5,23 +5,8 @@
  *   npm run sheet -- 007 uScale=6,9,12 uEmpty=0.1,0.25,0.4 --size 320
  *   npm run sheet -- 001 frame=0,240,480,720 uFlow=0.1,0.25,0.4
  *
- * The first parameter varies across columns, the second down rows.
- *
- * `frame` is accepted as an axis name alongside the real parameters. Time is a
- * parameter of the image in exactly the way the others are — `--frame` already
- * existed as a single value — and any question about MOTION needs a row of
- * frames to answer, which is otherwise four runs and a paste-up. 001 forced it.
- *
- * This exists because of a lesson the repo already learned and then did not
- * keep: 004's flow smearing was argued about for three rounds of theory and
- * settled in five minutes by rendering a 3x3 grid of parameter values and
- * looking at it. That grid was thrown away afterwards, so the next piece had
- * to build one by hand again. A visual question deserves a visual answer, and
- * the tool for getting one should not be rewritten each time.
- *
- * No labels are drawn on the image. Text rendering would be the largest thing
- * in this file and the mapping is printed to stdout, which is where the person
- * reading it already is.
+ * The first parameter varies across columns, the second down rows; `frame` is
+ * accepted as either. The mapping is printed, not drawn on the image.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

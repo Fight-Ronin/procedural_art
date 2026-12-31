@@ -1,46 +1,27 @@
 /**
- * 015's ice-crystal optics: the prism walk, the orientation samplers, and the
- * arcs the piece draws, held to closed forms and to the numpy prototype.
+ * 015's ice-crystal optics: the prism walk, the orientation samplers and the arcs.
+ * Wrong optics still draw arcs in roughly the right places, so every check is an
+ * exact property or a number with a derivation.
  *
- * A halo renderer with a wrong refraction sign, a non-uniform rotation sampler
- * or an entry face chosen by the wrong weight still draws arcs — curved, bright,
- * coloured, and in roughly the right places. The eye is the wrong instrument, so
- * every check here is an exact property or a number with a derivation:
- *
- *   1. CAUCHY. The mean cross-section of a convex body over uniform orientations
- *      is a quarter of its surface area. That holds only if the rotation sampler
- *      is uniform; three uniform Euler angles miss it by 14% for a plate, and
- *      that construction is the control.
- *   2. The entry face is chosen with probability proportional to PROJECTED area,
- *      checked at fixed directions against the closed form, with the
- *      area-only rule as the control — a mistake that moves no arc.
- *   3. At n = 1 every photon goes straight through: refraction and the exit
- *      search, with the optics switched off, must be the identity.
- *   4. The circumzenithal arc stands where sin h = sqrt(n^2 - cos^2 e) says, and
- *      above a sun elevation of 32.2 degrees not one photon reaches it. An exact
- *      zero, not a small number.
- *   5. The 22-degree halo's inner edge is the 60-degree prism's minimum
- *      deviation at each wavelength.
- *   6. The parhelia stand off the sun by the Bravais effective index's minimum
- *      deviation (Bravais 1847), which grows with the sun's elevation.
- *   7. The circumzenithal arc again, through the PIECE: orientation sampler,
- *      sky mapping and estimator together.
- *   8. The accumulated field integrates to the Cauchy cross-section times the
- *      scattered fraction, and its shape matches the numpy prototype
- *      (claude/015-prototype-halo.py) band by band.
- *   9. The atmosphere's pieces (A1-A3): Chapman's function against quadrature,
- *      the phase functions' normalisation and shape, the slab's limits and its
- *      textbook form.
- *  10. The composite (11-15). Physics against independent references: the
- *      sky irradiance matches the prototype and the layer dims it as an
- *      independent quadrature says, at 5 degrees and at 1; the cross-section
- *      tally is Cauchy's for tumbling crystals and the closed projected area
- *      for falling ones; the image pass's disc and snow match closed forms.
- *      WIRING CHECKS, which share a formula with the shader on purpose and
- *      would pass a wrong theory: 11 (each photon's light is its cross-section
- *      times transport, with the shader's mean and forward fraction) and 14
- *      (the snow's crystal light is the halo's own radiance integrated). They
- *      hold the plumbing — bins, factors, normalisations — not the physics.
+ *   1.  Cauchy: the mean cross-section over uniform orientations is a quarter of
+ *       the surface. Control: three uniform Euler angles.
+ *   2.  The entry face is chosen by projected area. Control: by area alone.
+ *   3.  At n = 1 every photon goes straight through.
+ *   4.  The circumzenithal arc stands where sin h = sqrt(n^2 - cos^2 e), and above
+ *       a sun elevation of 32.2 degrees no photon reaches it.
+ *   5.  The 22-degree halo's inner edge is the prism's minimum deviation at each
+ *       wavelength.
+ *   6.  The parhelia stand off the sun by the Bravais index's minimum deviation
+ *       (Bravais, 1847).
+ *   7.  The circumzenithal arc again, through the whole piece.
+ *   8.  The accumulated field integrates to Cauchy's cross-section times the
+ *       scattered fraction, and matches the numpy prototype band by band.
+ *   9.  The atmosphere (A1-A3): Chapman's function against quadrature, the phase
+ *       functions, the slab's limits and its textbook form.
+ *   10. The composite (11-15): sky irradiance, the layer's dimming, the
+ *       cross-section tally, the disc and the snow against independent references.
+ *       11 and 14 share a formula with the shader on purpose: they hold the
+ *       wiring, not the physics.
  */
 import { PROBE_STAMP_PIXELS, runProbe } from '../tools/lib/probe.ts';
 import type { Image } from '../tools/lib/png.ts';

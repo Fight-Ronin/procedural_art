@@ -1,16 +1,13 @@
 /**
- * Frame sequence and video export CLI.
+ * Frame sequence and video export.
  *
  *   npm run video -- 003                      # meta's video block, encoded
  *   npm run video -- 001 --seconds 4 --pipe   # quick look, nothing kept on disk
  *   npm run video -- 003 --no-encode          # frames only, encode later
  *   npm run video -- 003 --resume             # pick up an interrupted run
  *
- * Frames are the primary artifact and the video is derived from them. A long
- * render is measured in hours, and a run that keeps only a video stream has
- * nothing to show for itself if it dies at frame 900 of 1800 — whereas 900 PNGs
- * are 900 PNGs, and `--resume` finishes the job. `--pipe` is the exception, for
- * short previews where the frames are not worth keeping.
+ * The frames are the primary artifact and the video is derived from them, so a run
+ * that dies at frame 900 has 900 frames to continue from.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';

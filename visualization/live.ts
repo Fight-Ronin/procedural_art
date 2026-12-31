@@ -1,15 +1,10 @@
 /**
- * Two blocks of meta.json that shaders cannot say for themselves.
+ * The two blocks of meta.json a page needs and the shaders cannot say.
  *
- *   run    how the piece runs: true wherever it is running, so a tool reads it too
+ *   run    how the piece runs, wherever it runs; the tools read it too
  *   site   how it hangs on the public page: colours, one sentence, three knobs
  *
- * They used to be one table in site/, keyed by piece. Adding a piece meant
- * editing it, removing one meant remembering to, and the exporter could not see
- * that 002 needs its samples in fives. A fact about one piece lives with it.
- *
- * Refused by name when wrong, like the rest of meta.json. A knob that names no
- * parameter used to be skipped without a word: the page just had two knobs.
+ * A wrong key or an unknown parameter is refused by name.
  */
 import type { ParamSpec } from './params/schema.ts';
 

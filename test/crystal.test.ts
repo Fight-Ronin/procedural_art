@@ -1,37 +1,17 @@
 /**
  * 014's phase field: the stencils, the anisotropy, and what the simulation
- * conserves and converges to.
+ * conserves and converges to. A transposed term or a flipped force still grows
+ * something plausible, so every check is an exact property or a second
+ * implementation.
  *
- * Every check here is an exact property or a number from an independent
- * implementation, never "looks like a dendrite". A phase-field code with a
- * transposed cross term or a flipped driving force still grows something
- * plausible — the prototype grew a convincing crystal with the five-point
- * stencil, it was simply square — so the eye is the wrong instrument.
- *
- *   1. The nine-point stencils are isotropic to O(h^4) and the five-point ones
- *      are not. The five-point pair is the CONTROL: the threshold is only
- *      evidence if the stencil it is meant to reject fails it.
- *   2. pfEpsDir (complex power, what the piece runs) equals pfEps at
- *      atan(g) (the textbook form) — including at g = 0, where atan is
- *      undefined and the piece relies on the branch being right.
- *   3. sum(T - K phi) is conserved: every stencil is a sum over links and the
- *      heat released equals the ice formed. What it CANNOT see, found by
- *      review: a torus conserves it exactly too, and with the noise off K dphi/dt
- *      from the right-hand side equals K (phiN - phi) to rounding. Walls are
- *      held by the cross-check (4) only once heat reaches them.
- *   4b. The arms point where theta0 says. Every other number here is blind to
- *      a rotation — found by review: theta0 = 0 instead of pi/2 passes the
- *      radius, the frozen-cell count and both means — so the direction of the
- *      sixfold mode is checked on its own.
- *   4. The GLSL matches the numpy prototype the design was measured on
- *      (claude/014-prototype-kob.py), step for step, with the noise off. Two
- *      independent implementations agreeing is the only evidence that the
- *      operators are the ones written in the design; either one alone could
- *      carry a bug its own tests were written around.
- *   5. It converges to the right equilibrium: the water warms to the melting
- *      point and the ice fraction is 1/K plus the seed. Conservation alone
- *      cannot see a sign error in the driving force — a crystal that melts
- *      conserves T - K phi just as well — so this is the check that does.
+ *   1.  The nine-point stencils are isotropic to O(h^4). Control: the five-point
+ *       ones, which must fail.
+ *   2.  pfEpsDir equals pfEps at atan(g), also at g = 0.
+ *   3.  sum(T - K phi) is conserved. It cannot see walls: a torus conserves it too.
+ *   4.  The GLSL matches the numpy prototype step for step, with the noise off.
+ *   4b. The arms point where theta0 says, which no other number here can see.
+ *   5.  The water warms to the melting point and the ice fraction is 1/K plus the
+ *       seed. Conservation alone would miss a wrong sign in the driving force.
  */
 import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
 import { launch, type Session } from '../tools/lib/session.ts';

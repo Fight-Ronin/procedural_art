@@ -1,19 +1,7 @@
 /**
- * The registry of artworks, discovered rather than declared.
- *
- * This file used to name every piece three times — an import for the image
- * shader, an import for the metadata, an entry in a hand-written array — plus a
- * fourth line per buffer pass. Adding a piece meant editing TypeScript in
- * `visualization/`, which is the one direction of dependency the repo exists to
- * forbid: `artwork/` is supposed to be GLSL and JSON, and adding to it should
- * not require touching the layer below. It also made the friction of a new
- * piece large enough to matter, in a repo whose entire point is having more
- * pieces.
- *
- * Now a piece is a directory. `artwork/<id>-<slug>/` with a `meta.json` and a
- * `main.frag` is a piece; nothing else has to be told. The rules such a
- * directory must satisfy, and the refusals when it does not, live in
- * `piece.ts` so they can be tested without a browser.
+ * The artworks, discovered and not declared. `artwork/<id>-<slug>/` with a
+ * `meta.json` and a `main.frag` is a piece. What such a directory must satisfy is
+ * in piece.ts, where it can be tested without a browser.
  */
 import { buildPiece, type Piece, type ShaderModule } from './piece.ts';
 

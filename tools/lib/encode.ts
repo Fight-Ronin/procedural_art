@@ -1,13 +1,7 @@
 /**
- * Building the ffmpeg invocation, kept apart from running it.
- *
- * Two reasons for the split. The argument list is the part that is easy to get
- * subtly wrong — a missing `-pix_fmt yuv420p` produces a file that plays here
- * and shows a black rectangle in QuickTime, and a wrong `-r` produces a video
- * that is the right length and the wrong speed — so it is the part worth
- * testing, and testing it should not mean encoding a video. And when ffmpeg is
- * not installed, the CLI can print the exact command it would have run, which
- * is only possible if building it does not depend on having it.
+ * The ffmpeg arguments, apart from running it, so they can be tested without
+ * encoding a video, and printed when ffmpeg is not installed. Without
+ * `-pix_fmt yuv420p` QuickTime shows a black rectangle.
  */
 import { accessSync, constants } from 'node:fs';
 

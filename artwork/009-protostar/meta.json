@@ -111,7 +111,7 @@
       }
     }
   ],
-  "notes": "A marched emissive volume warped by noise/fold — the operator this piece forced. Integrates emission properly rather than summing per step, so the print is the preview at higher resolution and not a brighter picture.",
+  "notes": "A marched emissive volume, warped by noise/fold. Emission is integrated and not summed per step, so more steps give a cleaner picture and not a brighter one.",
   "ref": {
     "size": 100,
     "draws": 2,

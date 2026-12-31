@@ -95,7 +95,7 @@
       }
     }
   ],
-  "notes": "A cellular field smeared along the streamlines of a divergence-free curl-noise flow. Forced analytic noise derivatives, curl noise, Worley and the flow integrator into basics. Stateless on purpose: per-pixel streamline integration keeps print detail unbounded, unlike advecting a dye field through a fixed grid.",
+  "notes": "A cellular field smeared along the streamlines of a divergence-free curl-noise flow. Each pixel integrates its own streamline and nothing is stored, so detail has no ceiling in print.",
   "ref": {
     "size": 144,
     "draws": 2,

@@ -63,18 +63,10 @@ function makeTarget(
 }
 
 /**
- * One float target, for a pass that REBUILDS its contents every step rather
- * than evolving them.
- *
- * A scatter pass is not feedback: the deposit is cleared and redrawn from the
- * agents each step, so there is no previous state to read and a ping-pong pair
- * would be twice the memory to hold a texture nothing ever looks at. Whatever
- * persistence the piece wants — a decaying trail — belongs in an ordinary
- * buffer pass downstream, where it is visible in the chain instead of hidden
- * inside the deposit.
- *
- * `read` returns itself so the chain can bind either kind of target without
- * asking which it has.
+ * One float target, for a pass that rebuilds its contents every step. A scatter pass
+ * has no previous state to read, so it needs no ping-pong pair; persistence belongs
+ * in a buffer pass downstream. `read` returns itself so the chain can bind either
+ * kind of target.
  */
 export class Single {
   readonly format: FloatFormat;

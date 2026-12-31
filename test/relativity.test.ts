@@ -1,27 +1,14 @@
 /**
  * The boost, and the exponent it implies.
  *
- * Aberration is four lines of algebra whose failure mode is a picture: get a
- * sign wrong and the sky crowds together BEHIND the camera instead of ahead of
- * it, which is a striking image and completely false. So the suite is built out
- * of statements that hold exactly rather than approximately, and the strongest
- * of them is geometric: `relAberrate` maps the unit sphere onto itself, it is
- * its own inverse under beta -> -beta, and the AREA it multiplies a patch of
- * sphere by is exactly D squared.
+ * relAberrate maps the unit sphere onto itself, is its own inverse under
+ * beta -> -beta, and multiplies the area of a patch by exactly D squared. That area
+ * is measured here, so relBeam's fourth power is derived and not declared: one
+ * factor of D for photon energy, one for arrival rate, two for solid angle.
  *
- * That last one is why this suite exists in the shape it does. `relBeam` raises
- * the Doppler factor to the FOURTH power, and four is the number everyone gets
- * wrong — it is one factor of D for photon energy, one for the rate they
- * arrive, and TWO from solid angle. The third of those is measured here from
- * the aberration map itself, so the exponent is derived rather than declared
- * next to a citation, and a wrong aberration takes the exponent down with it.
- *
- * The blackbody is in the same file because it exists only to carry that shift:
- * D scales a spectrum, an RGB triple has nothing to scale, and a Planck curve
- * scaled in frequency by D is exactly a Planck curve at D times the
- * temperature. Its one dangerous property is the normalisation — a blackbody's
- * radiance already goes as T^4, which IS the beaming factor, so the colour has
- * to carry none of it.
+ * The blackbody is here because it carries the shift: a Planck curve scaled in
+ * frequency by D is a Planck curve at D times the temperature. Its colour must
+ * carry none of the T^4, which is already the beaming factor.
  */
 import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
 import { launch } from '../tools/lib/session.ts';

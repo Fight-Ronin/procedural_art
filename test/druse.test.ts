@@ -1,20 +1,17 @@
 /**
- * 018's light: the crystals as solids, and where the photons go.
- *
- * A wrong caustic is still a beautiful caustic. A refraction with the ratio
- * upside down, a crystal whose far side is missed, a spectrum bent the wrong way
- * round all throw plausible colours on the floor, so nothing here looks at the
- * picture. Every check is a closed form or a second implementation.
+ * 018's light: the crystals as solids, and where the photons go. A wrong caustic is
+ * still a beautiful one, so every check is a closed form or a second
+ * implementation.
  *
  *   1. basics/optics/habit: the span against twelve plain half-spaces.
  *   2. The dispersion law means what its two knobs say.
  *   3. The bare floor: its irradiance is sin(lamp height), its total the beam's.
  *   4. The bare beam in the air: the chord through it over 4 pi.
- *   5. The floor under a whole druse against a tracer written separately, in
- *      double precision and with another way of leaving intergrown crystals.
+ *   5. The floor under a whole druse against a separate tracer in doubles, with
+ *      another way of leaving intergrown crystals.
  *   6. The bounding balls hold every corner, for every sort of druse.
  *   7. Holding growth stops the crystals and not the light.
- *   8. The moving picture and the finished one agree on how bright they are.
+ *   8. The moving picture and the finished one are equally bright.
  */
 import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
 import { launch } from '../tools/lib/session.ts';

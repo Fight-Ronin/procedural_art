@@ -99,7 +99,7 @@
       }
     }
   ],
-  "notes": "Forced basics/sdf, basics/raymarch, basics/optics and basics/env into existence. Spectral dispersion rides on viz's supersampling loop via paRand(), so spp buys antialiasing and rainbow smoothness at the same time.",
+  "notes": "Glass, by raymarching. Each sample carries one wavelength, so samples per pixel buy antialiasing and smooth dispersion together, in multiples of five.",
   "ref": {
     "size": 112,
     "draws": 2,

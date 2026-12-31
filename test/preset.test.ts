@@ -1,28 +1,11 @@
 /**
- * Named looks, and the refusals that make them trustworthy.
+ * Named looks, and the refusals that make them trustworthy. The store ignores
+ * unknown names and clamps values, so each of these would render a slightly wrong
+ * picture without a word:
  *
- * A preset is a dictionary of parameter values dropped into a store that is
- * deliberately forgiving — `ParamStore.load` ignores names it does not know and
- * `coerce` clamps values into range. That forgiveness is correct for a URL
- * hash, which gets pasted between versions of a piece and should degrade
- * instead of exploding. It is exactly wrong for a preset, because the whole
- * claim a preset makes is "this reproduces that picture".
- *
- * So the interesting cases here are all failures. Any one of them, unchecked,
- * produces a render that is subtly not the look you asked for, with nothing
- * anywhere reporting a problem:
- *
- *   - a name that no longer exists (a uniform was renamed) — that parameter
- *     silently falls back to its default while every other value applies
- *   - a value outside the parameter's range (a slider was narrowed) — silently
- *     clamped
- *   - a preset name that does not exist — silently renders the defaults, which
- *     is the most dangerous of the three because it looks like it worked
- *
- * The last one is why `--preset` was worth building carefully rather than
- * quickly. A typo that renders SOMETHING is worse than a typo that renders
- * nothing: an eight-minute print of the wrong look is only discovered by
- * remembering what the right one looked like.
+ *   - a name that no longer exists
+ *   - a value outside the parameter's range
+ *   - a preset that does not exist, which would render the defaults
  */
 import { chosenPreset, resolvePreset, type Preset } from '../tools/lib/preset.ts';
 import { manifestConflicts, type Manifest } from '../tools/lib/manifest.ts';

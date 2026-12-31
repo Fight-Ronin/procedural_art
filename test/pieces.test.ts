@@ -1,15 +1,7 @@
 /**
- * Artwork discovery.
- *
- * `pieces.ts` used to import every piece by name, so a typo in a buffer shader
- * name or an id that disagreed with its directory was a compile error. Now a
- * piece is just a directory, and all of those become runtime problems — the
- * kind that produce a page that half-loads, or a CLI and a browser that quietly
- * disagree about which artwork "003" is.
- *
- * So the refusals are the feature, and this suite is what says they are still
- * there. Every check below is a mistake somebody will actually make while
- * adding piece 004 at midnight.
+ * Artwork discovery. A piece is a directory, so a wrong id, a missing shader or a
+ * duplicate pass is a run-time problem. The refusals are the feature, and this
+ * holds them.
  */
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

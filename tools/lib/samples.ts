@@ -1,11 +1,7 @@
 /**
- * Samples per draw, rounded up to what the piece can use.
- *
- * A shader that stratifies over five (002 takes one wavelength a sample) shows
- * coloured noise at two samples a pixel and at four, where one stratum in the
- * set has a hole. It says so in meta.json's `run.strata`, and every tool that
- * picks a sample count for itself picks one of these. A count given on the
- * command line is used as given.
+ * Samples per draw, rounded up to a multiple of the piece's `run.strata`; a set of
+ * strata with a hole shows as coloured noise. Every tool that picks a count itself
+ * uses this. A count given on the command line is used as given.
  */
 export function wholeSamples(meta: { run?: { strata?: number } }, spp: number): number {
   const strata = meta.run?.strata ?? 1;

@@ -1,29 +1,14 @@
 /**
  * Running a snippet of GLSL and reading its answers back.
  *
- * `basics/` is a mathematics library, and its functions have properties that
- * are either true or false — a derivative either matches the function it
- * claims to differentiate or it does not; a distance to the nearest point is
- * either 1-Lipschitz or it is not. Those are the bugs that matter most and the
- * ones eyes are worst at: an analytic derivative with a transposed matrix or a
- * flipped sign produces a picture that looks entirely plausible and is wrong
- * everywhere.
+ * For what is true or false of `basics/`: a derivative matches its function, a
+ * distance is 1-Lipschitz. A wrong one looks plausible, and a reference image pins
+ * what a piece looked like, not whether it was right.
  *
- * The golden reference images cannot help here. They pin what a piece USED to
- * look like, which catches change and says nothing about correctness — a
- * derivative that was wrong when the reference was made stays wrong and green.
- *
- * So: write the snippet into a temporary artwork directory, let the ordinary
- * pipeline compile it, render it, and read the pixels. It runs the real GLSL
- * through the real include resolver and the real preamble on the real driver,
- * which is the only way to test a shader function as it is actually used.
- *
- * OUTPUT IS EIGHT-BIT. The resolve pass divides by the sample count and encodes
- * to sRGB, so a probe cannot read a float back. It therefore answers PREDICATES
- * — 1.0 or 0.0 per channel, three per pixel — which survive that path exactly
- * (0 stays 0 and 1 stays 255 through any monotonic encode). Three thresholds
- * per probe turns out to be more useful than one float anyway: it says not just
- * whether the property holds but how well.
+ * The snippet goes into a temporary artwork directory and through the real
+ * resolver, preamble and driver. The output is 8-bit sRGB, so a probe answers
+ * predicates, 0 or 1 per channel, which survive that path exactly. Three
+ * thresholds a probe say how well a property holds.
  */
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -31,20 +16,9 @@ import type { Image } from './png.ts';
 import { ROOT, type Session } from './session.ts';
 
 /**
- * Probes get a FRESH DIRECTORY EACH TIME, in a numeric range no artwork uses.
- *
- * Reusing one directory looked tidy and was wrong: Vite caches a module's
- * transform, its watcher notices the rewrite asynchronously, and a probe that
- * navigated immediately after writing could be served the PREVIOUS probe's
- * compiled shader. Measured, with three probes whose answers cannot be
- * confused — all-true, all-false, half — the third came back with the second's
- * answer. A path Vite has never seen cannot be stale.
- *
- * That race is worse than an ordinary bug because of what probes are for. They
- * mostly pass, and a stale pass is indistinguishable from a real one, so a
- * whole suite can report properties it never actually checked. The marker below
- * exists so that even if some future caching returns the wrong shader, it
- * cannot be mistaken for an answer.
+ * Each probe gets a fresh directory, in a numeric range no artwork uses. Vite
+ * notices a rewrite asynchronously, so a reused path can serve the previous probe's
+ * shader, and a stale pass looks like a real one.
  */
 let probeSeq = 0;
 
@@ -80,18 +54,9 @@ export interface ProbeCounts {
 }
 
 /**
- * A small non-zero integer derived from the probe's own source.
- *
- * Written as BITS into the red channel of the first eight pixels and checked on
- * read-back, so that a probe answering with some OTHER probe's shader is a hard
- * error rather than a plausible number.
- *
- * The obvious channel was alpha, and it does not work: the context is created
- * with `alpha: false`, so the drawing buffer has none and read-back is always
- * 255. The check caught that on its first run, which is the argument for having
- * it. Bits in red work because they are predicates like everything else a probe
- * returns, and 0 and 1 survive the sRGB encode exactly where an arbitrary value
- * would not.
+ * A small non-zero integer from the probe's own source, written as bits into the red
+ * channel of the first eight pixels and checked on read-back, so an answer from
+ * another probe's shader is an error. Not alpha: the drawing buffer has none.
  */
 function marker(text: string): number {
   let h = 2166136261;

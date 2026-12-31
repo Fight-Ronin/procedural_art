@@ -44,19 +44,14 @@ export interface StepParams {
 }
 
 /**
- * The stateful half of the renderer: a chain of simulation passes, each with
- * its own float ping-pong target, run in declared order before the image pass.
+ * The stateful half of the renderer: simulation passes, each with its own float
+ * target, run in declared order before the image pass.
  *
- * Two rules define the semantics, and they are the ones people expect from
- * ShaderToy's buffers:
- *   - a pass reading ITSELF sees its previous step (that is the feedback)
+ *   - a pass reading ITSELF sees its previous step
  *   - a pass reading an EARLIER pass sees that pass's current step
  *
- * Targets carry their own resolution. A simulation almost never wants to run at
- * print resolution — the pattern scale is set by the grid, so a 4x larger grid
- * is a different picture, not a sharper one. Running the sim at a fixed
- * moderate size and recovering detail in the image pass is the whole strategy
- * for printing stateful work.
+ * A target has its own absolute size, because the grid sets the scale of the
+ * pattern: a larger one is a different picture, not a sharper one.
  */
 export class PassChain {
   private gl: WebGL2RenderingContext;
@@ -135,14 +130,10 @@ export class PassChain {
   }
 
   /**
-   * Run one pass on a different grid, or restore its declared size with null.
-   *
-   * FOR PROBES ONLY. The grid is part of a piece's definition — a 4x larger
-   * grid is a different picture — so nothing that renders the piece may call
-   * this. It exists because a simulation's invariants (conservation, the
-   * equilibrium it converges to) hold at every size, and checking them at the
-   * declared size would mean tens of thousands of steps on a software
-   * rasteriser. Takes effect at the next resize(), and voids the state.
+   * Run one pass on a different grid, or restore its declared size with null. For
+   * probes only: the grid is part of the piece, but its invariants hold at every size
+   * and are cheaper to check on a small one. Takes effect at the next resize(), and
+   * voids the state.
    */
   setSize(id: string, size: number | null): void {
     // The passes of a volume share one grid, so any of them stands for it.

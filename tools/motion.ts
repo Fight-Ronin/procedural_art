@@ -1,20 +1,16 @@
 /**
- * Is a piece's motion a rigid translation, or does the field actually deform?
+ * Is a piece's motion a translation, or does the field deform?
  *
  *   npm run motion -- 001 --frames 0,180,360,720
  *
- * Renders the piece at several frames and, for each frame against frame 0,
- * reports two numbers:
+ * For each frame against frame 0:
  *
- *   raw   — mean |delta| with the two frames laid on top of each other
- *   best  — mean |delta| after sliding one over the other by the integer offset
- *           that minimises it, measured on a centre crop so nothing that
- *           entered from outside is compared against nothing
+ *   raw    mean |delta|, the frames laid on each other
+ *   best   mean |delta| after the integer offset that minimises it, on a centre
+ *          crop, so nothing that entered from outside is compared
  *
- * A pure pan has raw large and best ~ 0: every feature is still there, just
- * somewhere else. A field that is actually evolving cannot be registered away,
- * so best stays high. The ratio best/raw is the fraction of the change that is
- * NOT explained by a translation, which is the thing "flowing" means.
+ * best/raw is the share of the change that a translation does not explain: near 0
+ * is a pan, high is a field that evolves.
  */
 import { renderStill } from './lib/export.ts';
 import { pieceRefs } from './lib/ref.ts';

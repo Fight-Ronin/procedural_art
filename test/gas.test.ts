@@ -1,28 +1,19 @@
 /**
- * 016's gas dynamics: the Riemann solver, the reconstruction, and what the
- * whole chain of passes conserves and converges to.
+ * 016's gas dynamics: the Riemann solver, the reconstruction, and what the chain
+ * of passes conserves and converges to. A wrong gas code looks right, so every
+ * check is an identity, an exact solution or a second implementation.
  *
- * A gas code is wrong in ways that look right. A smeared contact is a softer
- * picture, a flux taken from the wrong face is a slightly lopsided one, and a
- * shock at the wrong speed is still a shock. So nothing here looks at a
- * picture: every check is an identity, an exact solution, or a second
- * implementation.
- *
- *   1. basics/gas as functions: consistency, the exactly preserved contact
- *      (HLL is the control), mirror symmetry, the limiter's bounds.
- *   2. Sod's (1978) shock tube through the REAL passes, against the exact
- *      Riemann solution computed here. Shock speed, contact, rarefaction and
- *      the time step all have to be right for the error to fall with the grid.
+ *   1. basics/gas as functions: consistency, the exactly preserved contact (HLL is
+ *      the control), mirror symmetry, the limiter's bounds.
+ *   2. Sod's shock tube (1978) through the real passes, against the exact solution.
  *   3. Conservation of mass, momentum, energy and ejecta to rounding.
- *   4. A tracer that is 1 everywhere stays 1: the tracer rides the mass flux.
+ *   4. A tracer that is 1 everywhere stays 1.
  *   5. Mirror symmetry, and how round the blast is.
- *   6. The numbers of the C prototype (claude/016-prototype-solver.c) in
- *      double precision, step for step.
+ *   6. The numbers of a C prototype in doubles, step for step.
  *   7. The medium's contrast knob means what its label says.
  *
- * (2)-(5) need the artwork's solver on another problem. The fixture copies
- * artwork/016-remnant into a temporary piece and replaces ONE file, init.glsl;
- * the passes under test are the ones the artwork runs.
+ * For (2)-(5) the fixture copies artwork/016-remnant and replaces one file,
+ * init.glsl; the passes under test are the artwork's.
  */
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

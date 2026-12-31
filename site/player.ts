@@ -1,13 +1,12 @@
 /**
  * One live piece on one canvas.
  *
- * The picture is addressed as a crop of a larger output, through the same
- * uFullRes / uTileOrigin pair the tiled exporter uses. An open strip is
- * therefore a crop of the full-screen picture, entering a piece changes no
- * pixel, and zooming in renders the piece at that depth instead of enlarging it.
+ * The picture is a crop of a larger output, through the uFullRes / uTileOrigin
+ * pair the tiled exporter uses. Entering a piece therefore changes no pixel, and
+ * zooming in renders at that depth instead of enlarging.
  *
- * How a piece runs is visualization/stage.ts, shared with the exporter. What is
- * here is what a visitor's device can afford, and what the visitor looks at.
+ * How a piece runs is visualization/stage.ts. What is here is what a visitor's
+ * device can afford, and what the visitor looks at.
  */
 import type { Snapshot } from '../visualization/params/store.ts';
 import type { Piece } from '../visualization/piece.ts';

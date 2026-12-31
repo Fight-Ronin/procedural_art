@@ -1,38 +1,13 @@
 /**
- * Distance ESTIMATORS, and the one property that makes them usable.
+ * Distance estimators, which have no closed form to compare with.
  *
- * `test/sdf.test.ts` holds the exact primitives to 1e-5 against a boundary
- * walk. Nothing here can be tested that way: an Apollonian gasket and a
- * Mandelbox have no closed-form distance, so there is no truth to compare
- * against. Writing a looser version of the exactness test would not be a weaker
- * check, it would be a check of nothing.
+ * What the marcher needs is the Lipschitz bound |DE(a) - DE(b)| <= |a - b|: if
+ * DE(p) = d, no zero lies within d of p. It takes only the function, and finite
+ * differences measure it at any scale. A positive DE along a step proves nothing:
+ * length(z) / dr is never negative.
  *
- * The first version of this file made exactly that mistake in a subtler form.
- * It stepped along `DE(p)` and asserted the estimate stayed positive, on the
- * theory that an overestimate would carry the step through the surface and flip
- * the sign. But these estimators return `length(z) / dr`, which is NEVER
- * NEGATIVE — there is no inside to detect — so the check was true of any
- * non-negative function whatsoever. It passed at 4088 of 4088 points for the
- * correct estimator and at 4088 of 4088 for a deliberately broken one.
- *
- * What actually guarantees the marcher is the LIPSCHITZ BOUND: |DE(a) - DE(b)|
- * <= |a - b|. It gives the contract directly — if DE(p) = d and DE is
- * 1-Lipschitz, then every q within d of p has DE(q) >= d - |q - p| > 0, so no
- * zero of DE lies inside the step. It needs no notion of truth, only the
- * function. And it is measurable by finite differences with no smoothness
- * assumption at all, because a 1-Lipschitz function has difference quotients
- * bounded by 1 at every scale, however much detail sits between the samples.
- *
- * It is also precisely the property that a dropped scale factor destroys. Every
- * operation in these folds stretches space, and the returned distance is a
- * bound only if every factor is accumulated into the running derivative. Drop
- * the sphere fold's contribution — the classic — and the estimate comes back
- * larger by that factor over the region where the fold engages, which is a
- * local slope far above 1. THE PICTURE STILL RENDERS. It comes out soft and
- * slightly melted, because the marcher is stepping past the surface and
- * catching it on the way back, and that reads as a rendering-quality problem
- * rather than as a broken function. So the control below is a Mandelbox with
- * that one term removed, held to the same threshold as the correct one.
+ * A fold that drops its scale factor breaks this bound, and the picture still
+ * renders, only softer. Control: a Mandelbox with that one term removed.
  */
 import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
 import { launch } from '../tools/lib/session.ts';

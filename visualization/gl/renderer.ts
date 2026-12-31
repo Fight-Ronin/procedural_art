@@ -307,19 +307,9 @@ export class Renderer {
   }
 
   /**
-   * Resolve into a float target and read it back as 16-bit samples.
-   *
-   * The 8-bit path resolves straight to the canvas, so its output is quantised
-   * by the framebuffer before anyone can look at it. For a deeper output the
-   * resolve has to land somewhere that holds more, and that somewhere must be
-   * RGBA32F rather than RGBA16F: half-float carries a 10-bit mantissa, so near
-   * white its steps are about 1/1024 — COARSER than the 16-bit integers it
-   * would be feeding, which would make the deep path quietly worse than the
-   * shallow one in exactly the highlights it exists to protect.
-   *
-   * The sRGB encode still happens once, in GLSL, in the resolve pass. Only the
-   * final scaling to integers happens here, which is arithmetic rather than a
-   * second definition of the transfer function.
+   * Resolve into a float target and read it back as 16-bit samples. The target is
+   * RGBA32F: near white a half float steps by about 1/1024, coarser than the integers
+   * it would feed. The sRGB encode still happens once, in the resolve pass.
    */
   readDeep(w: number, h: number, tileOrigin: readonly [number, number] = [0, 0]): Uint16Array {
     const { gl } = this;

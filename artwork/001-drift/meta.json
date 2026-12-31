@@ -112,7 +112,7 @@
       }
     }
   ],
-  "notes": "First piece. Exists to prove the chain: include resolver -> source map -> preamble -> declared parameters -> supersampled render -> single sRGB encode. The flow offsets are zero at frame 0, so poster and ref deliberately do not sit there: a frame where a parameter cannot act measures it as dead.",
+  "notes": "A twice-warped noise field, shaded mostly by how far the first warp moved each point. The flow offsets are zero at frame 0, so the poster and the reference are taken later, where every parameter acts.",
   "ref": {
     "size": 192,
     "draws": 2,

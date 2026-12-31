@@ -1,15 +1,7 @@
 /**
- * Tiled export.
- *
- * The load-bearing claim is that a tiled render is BIT-IDENTICAL to an untiled
- * one — not "close", not "seamless to the eye". Everything an artwork can
- * observe is global (fragCoord carries uTileOrigin, artCoord and pxSize divide
- * by uFullRes, the RNG is seeded from the global pixel), so nothing about the
- * tiling is visible to it. That makes exact equality the right assertion, and
- * any difference a bug rather than a tolerance to widen.
- *
- * The uneven split matters most: equal tiles hide off-by-ones that a short last
- * row and column expose immediately.
+ * Tiled export is bit-identical to an untiled render. Everything an artwork can
+ * observe is global, so equality is the right assertion and a difference is a bug.
+ * The uneven split matters most: equal tiles hide off-by-ones.
  */
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';

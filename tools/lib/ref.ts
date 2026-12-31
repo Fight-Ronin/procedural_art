@@ -1,18 +1,10 @@
 /**
- * Golden reference images.
+ * Golden reference images: a regression detector, not a specification. When one
+ * fails, either the change is reverted or the reference is regenerated on purpose.
  *
- * A numbered piece is supposed to be permanent, but `basics/` keeps changing.
- * The reference is what turns "did that fbm tweak alter 001?" from a question
- * nobody asks into a test that answers it. It is a regression detector, not a
- * specification: when it fails, the decision is whether the change was intended,
- * and either the change is reverted or the reference is regenerated on purpose.
- *
- * References are BIT-EXACT, and therefore only valid for the renderer that
- * produced them. Transcendentals differ between drivers, so the same shader on
- * SwiftShader and on a real GPU will not agree to the last bit. Rather than
- * paper over that with a tolerance — which would also hide small real
- * regressions — each reference records the renderer it came from, and the
- * comparison refuses to run against a different one.
+ * They are bit-exact, so valid only on the renderer that made them, which each
+ * records. The comparison refuses another renderer: a tolerance would also hide
+ * small real regressions.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

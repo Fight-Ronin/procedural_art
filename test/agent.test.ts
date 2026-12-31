@@ -1,25 +1,14 @@
 /**
- * Jones' turn rule, and the two branches everyone deletes.
+ * Jones' turn rule, and the two branches that look removable.
  *
- * `agTurn` is nine lines of `if`. It is exactly the kind of function that gets
- * "simplified" into `steer toward the largest reading` by someone who reads it
- * quickly — that version is one line, it runs, it produces plausible wandering
- * agents, and it does not make networks. The difference is entirely in two
- * cases that look like they could not matter:
+ *   centre weakest   turn at random. The agent straddles a ridge; choosing the
+ *                    stronger side makes agents agree, and they draw rings
+ *                    instead of a network.
+ *   exactly equal    go straight. The field starts uniform, and a coin flip there
+ *                    is a walk that never commits.
  *
- *   CENTRE WEAKEST -> turn at RANDOM, not toward the stronger side. The agent
- *   is straddling a ridge with trail on both sides. Which side is nominally
- *   stronger is a coin flip decided by noise it cannot resolve, so resolving it
- *   deterministically makes every agent in that situation agree — and correlated
- *   agents produce concentric rings instead of a branching network.
- *
- *   EXACTLY EQUAL -> straight, not a coin flip. Equality is the common case at
- *   the start, when the field is uniform; a coin flip there is a random walk
- *   that never commits, and nucleation takes far longer out of it.
- *
- * So the control is the naive rule, and the property under test is that the two
- * disagree exactly where they should and nowhere else. A test that only checked
- * "turns toward the stronger side" would pass on the broken version.
+ * Control: the naive rule, "steer toward the largest". The two must disagree in
+ * these cases and nowhere else.
  */
 import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
 import { launch } from '../tools/lib/session.ts';

@@ -1,8 +1,6 @@
 /**
- * Parameter declarations live in the artwork shader, as comments on the
- * uniform. That declaration is the single source of truth: the GUI, the URL
- * state, the presets in meta.json and (later) the export CLI flags are all
- * projections of it. Nothing is declared twice.
+ * Parameters are declared once, as comments on the uniforms of the artwork's
+ * shaders. The panel, the URL, the presets and the CLI flags are read from there.
  *
  *   uniform float uWarp;  // @param 0 .. 3 = 1.2 "domain warp"
  *   uniform int   uOct;   // @param 1 .. 8 = 5 step 1 "octaves"
@@ -11,11 +9,8 @@
  *   uniform bool  uLines; // @toggle = true "isolines"
  *   uniform int   uMode;  // @enum 0:soft 1:hard 2:ink "edge mode"
  *
- * Only the artwork's own source is scanned. basics/ declares no uniforms by
- * rule, so this both relies on and quietly enforces that rule.
- *
- * uSeed / uSpp / uQuality are viz built-ins and get GUI rows automatically —
- * an artwork must not redeclare them.
+ * Only the artwork's own source is scanned; basics/ declares no uniforms. uSeed,
+ * uSpp and uQuality are the engine's and get rows of their own.
  */
 
 export type ParamSpec =

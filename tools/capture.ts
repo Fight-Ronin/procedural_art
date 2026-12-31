@@ -4,22 +4,10 @@
  *   npm run capture -- 005 ribs uFoldScale=-2.6 uIters=10
  *   npm run capture -- 005 ribs uFoldScale=-2.6 --from ribs
  *
- * The viewer has had a capture button since block 8, and that is the right tool
- * when a look was found by dragging sliders. It is the wrong tool for a look
- * found the way the ones in this repo actually get found — by rendering a
- * contact sheet and reading a cell's coordinates off the printed axis mapping.
- * Retyping those numbers into a browser to press a button, or hand-writing the
- * JSON, is where a preset acquires a value nobody chose.
- *
- * WHAT IS WRITTEN IS A FULL SNAPSHOT, not the overrides given on the command
- * line. A preset that stored only its differences would silently change meaning
- * every time a default moved underneath it, which is the same class of failure
- * `applyPreset` exists to refuse — a print that is a different picture with no
- * error. The overrides say what to change; the file records what it rendered.
- *
- * The overrides are applied through the same `loadValues` path the renderers
- * use, so a name the piece does not declare, or a value its range will not
- * hold, fails here rather than at print time.
+ * For a look found on a contact sheet; one found by dragging is captured in the
+ * viewer. What is written is a full snapshot and not the overrides alone, so a
+ * preset does not change when a default moves. A name the piece does not declare,
+ * or a value out of range, fails here.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

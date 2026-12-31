@@ -3,12 +3,10 @@
  *
  *   npm run poster                  # every piece that has none
  *   npm run poster -- 003           # one piece, if it has none
- *   npm run poster -- 003 --force   # again, after an intentional visual change
+ *   npm run poster -- 003 --force   # again, after an intended visual change
  *
- * It is what hangs on the public wall until the piece itself is running, so it
- * has to be the same picture: the frame and seed of the piece's own `poster`
- * block, and a square, which is what the wall crops its strips from. Committed,
- * because exports land in a gitignored `out/` and the wall is built from a clone.
+ * It hangs on the wall until the piece itself is running, so it is the same
+ * picture: the frame and seed of the `poster` block, square, as the wall crops it.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

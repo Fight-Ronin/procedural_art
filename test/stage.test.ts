@@ -1,15 +1,9 @@
 /**
- * The public page draws what the exporter draws.
+ * The public page draws what the exporter draws. The same piece, seed, frame, size
+ * and samples, asked for through site/player.ts and through the exporter's hook,
+ * are the same bytes, so the reference images speak for the page too.
  *
- * Every other suite drives the viewer, and for a while that meant the page
- * people actually visit was covered by nothing: it had its own copy of the
- * render loop. Both now stand on visualization/stage.ts, and this holds them to
- * it: the same piece, seed, frame, size and samples, asked for through
- * site/player.ts and through the hook the exporter uses, are the same bytes.
- * With the reference images tied to the exporter, that ties them to the page.
- *
- * Compared at rest, because that is where the two promise the same thing. In
- * motion the public page spends less on a frame, on purpose.
+ * Compared at rest: in motion the public page spends less on a frame.
  */
 import { pieceRefs } from '../tools/lib/ref.ts';
 import { launch, served } from '../tools/lib/session.ts';

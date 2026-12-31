@@ -1,18 +1,10 @@
 /**
- * Mathematical properties of the noise library, checked on the real driver.
+ * Mathematical properties of the noise library, on the real driver: a derivative
+ * matches its function, a distance is 1-Lipschitz, a curl is perpendicular to its
+ * gradient. The reference images cannot see a derivative that was always wrong.
  *
- * Everything here is a property that is either true or false — a derivative
- * matches the function it differentiates, a distance is 1-Lipschitz, a curl is
- * perpendicular to the gradient it came from. These are exactly the bugs the
- * rest of the suite cannot see: the golden reference images pin what a piece
- * USED to look like, so a derivative that was already wrong when the reference
- * was made stays wrong and stays green forever.
- *
- * Each probe renders a grid of independent sample points and reports three
- * predicates per point — see `tools/lib/probe.ts` for why predicates rather than
- * numbers. Thresholds run coarse to fine, so a failure says not only that the
- * property broke but by how much: losing only the tightest channel is a
- * precision story, losing all three is a sign error.
+ * Each probe reports three predicates per point (tools/lib/probe.ts), coarse to
+ * fine: losing only the tightest is precision, losing all three is a sign error.
  */
 import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
 import { launch } from '../tools/lib/session.ts';

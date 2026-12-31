@@ -1,11 +1,8 @@
 /**
- * Volume passes (visualization/gl/volume.ts) and 019, the first piece made of them.
- *
- * A wrong step still looks like smoke. While this was written, reading a field
- * through a blurred mipmap got every velocity wrong and the picture was merely
- * a little dull, so the step is checked in numbers: the smoke it moves against
- * the same step in double precision written here, and the velocity against the
- * two things the solver promises, no divergence and a fixed average rise.
+ * Volume passes (visualization/gl/volume.ts) and 019. A wrong step still looks like
+ * smoke, so it is checked in numbers: the smoke against the same step in doubles,
+ * and the velocity against what the solver promises, no divergence and a fixed
+ * average rise.
  */
 import { buildPiece, type ShaderModule } from '../visualization/piece.ts';
 import { launch } from '../tools/lib/session.ts';

@@ -31,5 +31,6 @@
   ],
   "poster": { "frame": 0, "seed": 0 },
   "video": { "seconds": 20, "fps": 60 },
-  "still": { "width": 4000, "height": 4000, "spp": 4 }
+  "still": { "width": 4000, "height": 4000, "spp": 4 },
+  "notes": "A comb jelly, after photographs of Pleurobrachia: a body you can hardly see, and eight rows of beating plates that break white light into colour. A plate catches the lamp only at the angle its cilia allow, so the colour travels because the stroke does.\n\nEvery pass is a mesh that adds light to one layer. Blur is part of each shape and not a filter: a thread out of focus is wider and dimmer.\n\nSet by hand: the shapes, the timing of the stroke and the way the tentacles trail. There is no fluid solver."
 }

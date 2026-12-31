@@ -1,15 +1,8 @@
 import type { Tile } from '../visualization/render/tile.ts';
 
 /**
- * The contract between the page and everything that drives it headlessly —
- * the test suites, the still exporter, the sequence renderer, the reference
- * tool.
- *
- * It lives here, in one place, and `main.ts` declares its hook object
- * `satisfies PaHook`. Before that the interface was written out separately on
- * the Node side, so the object was never checked against it: removing a method
- * from the page compiled cleanly and failed at run time in whichever tool
- * happened to call it first. A shared type turns that into a compile error.
+ * The contract between the page and everything that drives it headlessly. main.ts
+ * declares its hook `satisfies PaHook`, so a missing method is a compile error.
  */
 export interface PaHook {
   readonly ok: boolean;
@@ -68,19 +61,11 @@ export interface PaHook {
 
   setParam(name: string, value: number | number[] | boolean): void;
   /**
-   * Apply a whole captured snapshot — a preset, or a saved URL hash — and
-   * report what did not land.
+   * Apply a whole snapshot, a preset or a URL hash, and report what did not land.
    *
-   * Separate from `setParam` for two reasons. Colours are stored in presets as
-   * `"#rrggbb"`, which `setParam`'s signature cannot carry and only the store
-   * knows how to decode. And the store is deliberately forgiving: it drops
-   * names it does not recognise and clamps values into range, which is right
-   * for a pasted URL and wrong for a preset that is supposed to reproduce a
-   * picture exactly. Reporting the misses is what lets the CLI refuse instead
-   * of printing something subtly different.
-   *
-   * `changed` is measured as a round trip: apply, re-snapshot, compare. A value
-   * that survives is byte-identical in the snapshot it came from.
+   * `setParam` cannot carry the `"#rrggbb"` a preset stores. The store drops unknown
+   * names and clamps, so the misses are reported for the CLI to refuse. `changed` is
+   * a round trip: apply, take the snapshot again, compare.
    */
   loadValues(values: Record<string, unknown>): { unknown: string[]; changed: string[] };
   /** Current values in the exact form a captured preset stores them. */

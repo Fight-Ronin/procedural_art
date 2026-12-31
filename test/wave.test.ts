@@ -1,17 +1,10 @@
 /**
- * basics/field/wave.glsl — the gravity-wave surface.
+ * basics/field/wave.glsl, the gravity-wave surface. A sum of sinusoids has
+ * closed-form derivatives, so every check is an exact identity.
  *
- * Everything here is an EXACT identity, because a sum of sinusoids has closed
- * form derivatives and there is no interpolant to approximate. That is a much
- * stronger position than `noise/hessian.glsl` could take, and it is worth
- * saying why the checks look so different: the fbm Hessian had to be caught by
- * convergence against a difference stencil, while this one is either right to
- * machine precision or wrong.
- *
- * The last probe is the one this module exists for. 001 proved that a composed
- * field pushed through a single moving offset can only translate; the escape is
- * DISPERSION, and the control is the same code with the dispersion switched
- * off, which must translate exactly.
+ * The last probe is the reason for the module: a field pushed by one moving offset
+ * can only translate, and dispersion is the escape. Control: the same code with
+ * dispersion off, which must translate exactly.
  */
 import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
 import { launch } from '../tools/lib/session.ts';

@@ -1,15 +1,6 @@
 /**
- * Minimal 8-bit RGBA PNG reader and writer, over node:zlib.
- *
- * No dependency, because the alternative is pulling a library into a repo that
- * otherwise has none, and because reading PNGs back is what the reference-image
- * workflow will need: a golden image is only useful if the same code can write
- * it and compare against it.
- *
- * Writes filter type 0 (none) on every scanline. Filtering would shrink the
- * file, but these are noise-like images where it buys little, and an unfiltered
- * stream is trivially verifiable. The reader handles all five filter types, so
- * it can also read PNGs written by anything else.
+ * Minimal 8-bit RGBA PNG reader and writer over node:zlib, so the repo needs no
+ * library. It writes unfiltered scanlines and reads all five filter types.
  */
 import { deflateSync, inflateSync } from 'node:zlib';
 
@@ -62,15 +53,8 @@ export interface Image16 {
 }
 
 /**
- * 16-bit PNG. Same container, two differences: the depth byte, and samples
- * written BIG-ENDIAN — PNG is big-endian throughout and a typed array on a
- * little-endian machine is not, so the bytes have to be laid out by hand rather
- * than copied.
- *
- * Worth having for print because 8 bits is the deliverable's precision, not the
- * work's: a lab correcting exposure or contrast on an 8-bit file re-quantises
- * what was already quantised and bands it again. The dither in the resolve pass
- * makes 8-bit safe to LOOK at; 16 bits makes it safe to EDIT.
+ * 16-bit PNG. Samples are big-endian, so the bytes are laid out by hand. Dithered
+ * 8 bits are safe to look at; 16 are safe to edit.
  */
 export function encodePng16(img: Image16): Buffer {
   const { width, height, data } = img;

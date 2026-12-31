@@ -1,27 +1,13 @@
 /**
- * Content hashes of the three things that decide what a piece looks like.
+ * Content hashes of the three things that decide what a piece looks like, so that
+ * a failed reference says which side changed.
  *
- * `meta.json` used to carry a `basicsCommit` field that was `null` in every
- * piece — a declared provenance record that recorded nothing, which is the same
- * failure the reference images had before they existed: documentation of a
- * mechanism that is not there. It is replaced by this, because a hash the tool
- * computes cannot be forgotten and a commit id typed by hand always is.
+ *   basics  the shared GLSL library
+ *   build   visualization/build/: the include resolver and the preamble
+ *   piece   the artwork's own shaders
  *
- * Three hashes rather than one, because the useful question when a reference
- * image goes red is not "did anything change" — the red already said that — but
- * WHICH SIDE changed:
- *
- *   basics  the shared GLSL library. The usual suspect, and the reason the
- *           reference net exists at all.
- *   build   visualization/build/ — the include resolver and the generated
- *           preamble. These emit GLSL too: the sampling loop, artCoord, the
- *           RNG, the sRGB encode. A change here alters every piece at once
- *           while both basics/ and the artwork are untouched, which is the
- *           case that is hardest to guess at from the picture.
- *   piece   the artwork's own shaders.
- *
- * All three unchanged and the image still different means the renderer moved,
- * or something in viz outside build/ that has no business affecting pixels.
+ * All three unchanged and the picture different means the renderer moved, or
+ * something outside build/ that should not affect pixels.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';

@@ -1,13 +1,7 @@
 /**
- * What a frame directory says about itself.
- *
- * `--resume` exists because a long render dies, and its whole value is that the
- * frames already on disk can be trusted. That trust has to be earned: if the
- * shader was edited, or the size or sample count changed, the frames on disk
- * are pictures of a different artwork and splicing new ones after them produces
- * a video that visibly jumps in the middle with nothing anywhere reporting a
- * problem. So a frame directory carries a manifest, and resuming into one that
- * disagrees is refused rather than guessed at.
+ * What a frame directory says about itself. `--resume` continues only a directory
+ * whose piece, size, sample count and source hashes agree, or the video would
+ * jump in the middle with nothing reporting it.
  */
 import { fingerprintDiff, type Fingerprint } from './fingerprint.ts';
 

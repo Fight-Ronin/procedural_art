@@ -119,7 +119,7 @@
       }
     }
   ],
-  "notes": "Jones' slime-mould model. The piece the point pass was built for, and the first one whose vertex shader reads a simulation buffer: agents sense, turn and move in one buffer pass, deposit through the scatter pass, and the trail decays and diffuses in another. Four passes, no special cases.",
+  "notes": "Slime mould, by Jones' agent model. Agents sense, turn and move in a buffer pass and deposit through a scatter pass; another buffer decays and diffuses the trail.",
   "ref": {
     "size": 96,
     "draws": 2,

@@ -1,32 +1,13 @@
 /**
- * Light on curved paths, checked against the things that are true of it.
+ * Light on curved paths. A wrong trajectory is a sharp picture of a different
+ * spacetime, so the suite uses quantities with exact values: a conserved
+ * invariant, a segment with a closed-form solution, the flat limit, an angle of
+ * rho/r, and time reversal.
  *
- * This is the first module in `basics/` whose output is not a number you could
- * look at and doubt — it is a TRAJECTORY, and a wrong one is not a blurry
- * picture but a perfectly sharp picture of a different spacetime. Every failure
- * mode here renders beautifully:
- *
- *   a sign error in dp_l/dxi bends light the wrong way — the wormhole becomes a
- *     lens instead of a window and nothing in the frame says so;
- *   a slope computed by finite difference instead of analytically is smooth,
- *     plausible, and slightly the wrong shape everywhere;
- *   an integrator that quietly loses accuracy shows up as a sky that shifts
- *     when the step count changes, which reads as "the preview was rougher".
- *
- * So the suite is built out of quantities with exact values: an invariant that
- * is conserved identically, a segment of the metric where the solution is
- * closed form, a limit in which the spacetime is flat and the ray is a straight
- * line, an angle whose value is rho/r in closed form, and time reversal.
- *
- * EVERY THRESHOLD BELOW WAS MEASURED, in a 32-bit float model of exactly these
- * configurations, before it was written down; the measured value is in each
- * check's detail line so the margin is visible rather than implied. Two of them
- * were badly wrong on the first guess, which is the argument for having done it:
- * the accuracy probe's grid originally included near-critical rays, where h=0.4
- * under-resolves a ray that is winding and the residual measures the step size
- * rather than the integrator; and the Euler control was vacuous over part of
- * that grid, because for b -> 0 the system is dl/dxi = p_l with dp_l/dxi = 0 and
- * FORWARD EULER IS EXACT.
+ * Every threshold was measured in a 32-bit model first; the measured value is in
+ * the check's detail line. The accuracy grid leaves out near-critical rays, where
+ * the residual measures the step size, and b -> 0, where forward Euler, the
+ * control, is exact.
  */
 import { countFailures, describe, runProbe } from '../tools/lib/probe.ts';
 import { launch } from '../tools/lib/session.ts';

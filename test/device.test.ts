@@ -1,15 +1,10 @@
 /**
- * What happens on a device that cannot draw a piece: it says so.
+ * A device that cannot draw a piece says so. GL reports none of these failures:
+ * without EXT_float_blend a scatter pass deposits nothing, and on half floats 014
+ * stops counting steps. visualization/gl/capability.ts refuses, and the page obeys.
  *
- * GL reports none of these failures. Without EXT_float_blend a scatter pass
- * draws an INVALID_OPERATION and deposits nothing; on half-float targets 014
- * stops counting steps and 015 under-reads its cross-section, and both still
- * produce a picture. The guard in visualization/gl/capability.ts turns that
- * into a refusal, and what is held here is the rule AND that the page obeys it.
- *
- * The machine running the tests has every extension, so the page half hides
- * them: an init script makes getExtension return null for whatever the URL
- * names. That tests the refusal, not the driver behaviour it protects against.
+ * The machine running the tests has every extension, so an init script hides the
+ * ones the URL names. That tests the refusal, not the driver.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

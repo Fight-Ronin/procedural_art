@@ -1,13 +1,9 @@
 /**
- * Golden reference images: does the current code still make the same picture?
+ * Golden reference images: does the current code still make the same picture? This
+ * is the net under every change to `basics/`.
  *
- * This is the net under every future change to `basics/`. A tweak to fbm that
- * quietly alters 001 is not otherwise detectable — nothing else in the suite
- * compares against what a piece USED to look like.
- *
- * Comparison is bit-exact, and skipped rather than loosened when the renderer
- * differs from the one the reference was made on. A tolerance would hide the
- * small regressions this exists to catch.
+ * Comparison is bit-exact, and skipped on a renderer other than the one the
+ * reference was made on.
  */
 import path from 'node:path';
 import { fingerprint, fingerprintDiff } from '../tools/lib/fingerprint.ts';

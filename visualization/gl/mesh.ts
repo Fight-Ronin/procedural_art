@@ -1,20 +1,14 @@
 /**
- * Mesh passes: grids of triangles that the piece's vertex stage bends into
- * place, added together into one float target the size of the OUTPUT.
+ * Mesh passes: grids of triangles that the piece's vertex stage bends into place,
+ * added into one float target the size of the OUTPUT.
  *
- * The third kind of drawing. A buffer pass gathers and a point pass scatters,
- * and both land on a grid of absolute size, which caps how sharp they print. A
- * mesh is evaluated at the output's own resolution, so a zoom or a 4000 px tile
- * is redrawn and not enlarged. Under tiling a triangle that crosses a tile's
- * edge is still drawn on both sides, where a point sprite is dropped whole when
+ * Buffers and points land on a grid of absolute size, which caps how sharp they
+ * print. A mesh is evaluated at the output's resolution, and a triangle crossing a
+ * tile's edge is drawn on both sides, where a point sprite is dropped whole when
  * its centre leaves (see EPILOGUE_POINT).
  *
- * It holds no state: a mesh pass is a function of the frame, so a piece made of
- * them alone seeks to any frame in O(1).
- *
- * The layer is drawn once per output pixel with no jitter, and progressive
- * refinement does not repeat it. A piece's edges have to be soft on their own:
- * widen a shape by a pixel and divide its light by the added area.
+ * It holds no state, so a piece of meshes alone seeks to any frame in O(1). The
+ * layer is drawn once per pixel with no jitter: a shape softens its own edges.
  */
 import { Single, type FloatFormat } from './fbo.ts';
 import { createMeshProgram, Uniforms, type ShaderModule } from './program.ts';
@@ -37,13 +31,10 @@ export const MESH_UNIT = 15;
 
 /**
  * The viewport overhangs the target by at least this many pixels a side, and its
- * side is a power of two. Both are for tiled export, which has to match a whole
- * one byte for byte.
- *
- * A triangle that crosses the VIEWPORT's edge is clipped into new ones, whose
- * interpolants are not bit for bit the old; the target's edge only masks. And
- * with positions already on the 1/256 px grid (EPILOGUE_MESH_VERT), dividing by
- * a power of two is exact, so every tile rasterises the same triangle.
+ * side is a power of two, so that tiles match the whole frame byte for byte. A
+ * triangle clipped by the viewport gets new interpolants, where the target's edge
+ * only masks; and dividing positions on the 1/256 px grid by a power of two is
+ * exact.
  */
 const GUARD = 256;
 
