@@ -48,7 +48,8 @@ code names a piece (tested).
 | fine | `uQuality` changes the picture, not only its noise |
 | sorts | `seed % sorts` picks a kind |
 
-`site` is how it hangs. Optional: `lamp`, two angles a drag moves; `deep`, the
+`site` is how it hangs. Optional: `lamp`, two angles a drag moves; `drag`, what
+the hint says that does, when they are not a lamp's; `deep`, the
 deepest zoom; `again`, the words on the restart button. A wrong key or an unknown
 parameter is refused by name.
 

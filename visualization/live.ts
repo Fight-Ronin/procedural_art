@@ -37,6 +37,8 @@ export interface SiteConfig {
   knobs: string[];
   /** Dragging the picture moves this lamp: its azimuth and height, in degrees. */
   lamp?: [string, string];
+  /** What the hint says a drag does, when the two angles are not a lamp's. */
+  drag?: string;
   /** Deepest zoom, when it is not the default (64, or 12 for a simulation, whose grid ends). */
   deep?: number;
   /** What the button that begins the simulation again says. */
@@ -44,7 +46,7 @@ export interface SiteConfig {
 }
 
 const RUN = ['warm', 'finishes', 'develop', 'strata', 'regrow', 'fine', 'sorts'];
-const SITE = ['ground', 'ink', 'about', 'knobs', 'lamp', 'deep', 'again'];
+const SITE = ['ground', 'ink', 'about', 'knobs', 'lamp', 'drag', 'deep', 'again'];
 
 interface Facts { params: ParamSpec[]; stateful: boolean; poster?: { frame?: number } }
 
@@ -94,6 +96,9 @@ export function checkSite(where: string, site: SiteConfig, { params }: Facts): v
   }
   if (site.lamp !== undefined && !(site.lamp.length === 2 && site.lamp.every((n) => slides(n, ['float'])))) {
     throw new Error(`${where}: meta.json site.lamp needs two float parameters, azimuth and height`);
+  }
+  if (site.drag !== undefined && !(site.lamp && typeof site.drag === 'string' && site.drag.trim())) {
+    throw new Error(`${where}: meta.json site.drag says what moving site.lamp does; it needs words, and the lamp`);
   }
   if (site.deep !== undefined && !(site.deep >= 1)) throw new Error(`${where}: meta.json site.deep is ${site.deep}; expected 1 or more`);
 }

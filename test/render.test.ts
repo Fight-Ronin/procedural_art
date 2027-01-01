@@ -620,8 +620,7 @@ for (const c of ACTIVE) {
   // in the suite, because the reference images would simply be regenerated
   // around it.
   //
-  // Three pieces declare one — 006, 008 and 009 — and what they have in common
-  // is the finding: bloom needs radiance above 1, which means a source IN THE
+  // What the pieces that declare one have in common is the finding: bloom needs radiance above 1, which means a source IN THE
   // FRAME. A piece lit by an environment does not have any, and 002 and 005
   // were both tried and measured flat. 006 demonstrated the converse the hard
   // way: moving its lamp out of shot dropped its bloom delta from 15.97 to

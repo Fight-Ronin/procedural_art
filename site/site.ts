@@ -302,7 +302,8 @@ function say(): void {
   }
   if (!player) { line.textContent = ''; return; }
   const z = player.view.z;
-  if (z < 1.02) line.textContent = strips[open].room.lamp ? 'Drag to move the lamp. Scroll to go in' : 'Scroll to go in';
+  const { lamp, drag: does = 'move the lamp' } = strips[open].room;
+  if (z < 1.02) line.textContent = lamp ? `Drag to ${does}. Scroll to go in` : 'Scroll to go in';
   else {
     const tall = stage[1] * Math.min(devicePixelRatio || 1, 2) * z;
     const unit = 10 ** Math.max(0, Math.floor(Math.log10(tall)) - 1);

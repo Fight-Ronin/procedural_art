@@ -4,119 +4,160 @@
   "title": "Protostar",
   "display": {
     "exposure": 0,
-    "tonemap": "tanh",
-    "bloom": {
-      "strength": 0.5,
-      "threshold": 0.8,
-      "size": 256,
-      "iterations": 5
-    }
+    "tonemap": "luma"
   },
   "date": "2026-09-07",
   "tags": [
     "volume",
-    "emission",
+    "dust",
+    "scattering",
     "fold",
-    "hdr"
+    "infall",
+    "stateless"
   ],
   "site": {
-    "ground": "#020108",
-    "ink": "#e7a7b4",
-    "about": "A shell of glowing gas, folded over and over by the same operator.",
+    "ground": "#05080b",
+    "ink": "#f2b48c",
+    "about": "A star being born behind its own disc. Every strand is gas falling in, and the colour is only dust: blue where it is thin, red where the light had far to come.",
     "knobs": [
-      "uFold",
-      "uRing",
-      "uGlow"
-    ]
+      "uDust|Dust",
+      "uOpen|Opening",
+      "uFold|Folding"
+    ],
+    "lamp": [
+      "uTurn",
+      "uTilt"
+    ],
+    "drag": "turn it",
+    "deep": 16
   },
+  "passes": [
+    {
+      "id": "shade",
+      "shader": "buffer-shade.frag",
+      "size": 512,
+      "view": true
+    }
+  ],
   "poster": {
     "frame": 0,
     "seed": 0,
-    "draws": 4,
-    "spp": 4
-  },
-  "run": {
-    "fine": true
-  },
-  "video": {
-    "seconds": 20,
-    "fps": 60
+    "draws": 2,
+    "spp": 8
   },
   "still": {
     "width": 4000,
     "height": 4000,
     "spp": 16
   },
-  "presets": [
-    {
-      "name": "forge",
-      "values": {
-        "uFold": 0.95,
-        "uOct": 8,
-        "uLac": 1.43,
-        "uGain": 0.84,
-        "uScale": 1.45,
-        "uRing": 0.55,
-        "uThin": 0.22,
-        "uCore": 0.15,
-        "uGlow": 0.85,
-        "uFloor": 0.035,
-        "uReach": 1.3,
-        "uCoreGain": 11,
-        "uAbsorb": 0.55,
-        "uPalA": "#4a2f28",
-        "uPalB": "#b7651f",
-        "uPalFreq": 1.05,
-        "uPalPhase": 0.48,
-        "uDrift": 0.055,
-        "uOrbit": 0.045,
-        "uFov": 1,
-        "uDist": 3.6,
-        "uHigh": 0.55,
-        "uDisplayExposure": 0,
-        "uBloomStrength": 0.5,
-        "uBloomThreshold": 0.8,
-        "uDisplayTonemap": 3
-      }
-    },
-    {
-      "name": "drift",
-      "values": {
-        "uFold": 1.15,
-        "uOct": 6,
-        "uLac": 1.43,
-        "uGain": 0.78,
-        "uScale": 0.95,
-        "uRing": 0.55,
-        "uThin": 0.22,
-        "uCore": 0.15,
-        "uGlow": 0.65,
-        "uFloor": 0.035,
-        "uReach": 1.3,
-        "uCoreGain": 3.2,
-        "uAbsorb": 0.22,
-        "uPalA": "#232a46",
-        "uPalB": "#3f7fa8",
-        "uPalFreq": 1.6,
-        "uPalPhase": 0.72,
-        "uDrift": 0.055,
-        "uOrbit": 0.045,
-        "uFov": 1,
-        "uDist": 5,
-        "uHigh": 1.1,
-        "uDisplayExposure": 0,
-        "uBloomStrength": 0.5,
-        "uBloomThreshold": 0.8,
-        "uDisplayTonemap": 3
-      }
-    }
-  ],
-  "notes": "A marched emissive volume, warped by noise/fold. Emission is integrated and not summed per step, so more steps give a cleaner picture and not a brighter one.",
+  "video": {
+    "seconds": 20,
+    "fps": 60
+  },
   "ref": {
-    "size": 100,
+    "size": 160,
     "draws": 2,
     "spp": 2,
     "frame": 0,
     "seed": 0
-  }
+  },
+  "presets": [
+    {
+      "name": "buried",
+      "values": {
+        "uTilt": 76,
+        "uTurn": 160,
+        "uSpin": 1.5,
+        "uRoll": 24,
+        "uDist": 16,
+        "uFov": 0.5,
+        "uDust": 3.4,
+        "uDisc": 70,
+        "uOpen": 26,
+        "uWall": 5,
+        "uHaze": 0.02,
+        "uFold": 1.05,
+        "uFreq": 2.4,
+        "uGrain": 0.3,
+        "uSharp": 7,
+        "uContrast": 2,
+        "uFall": 0.7,
+        "uStar": 320,
+        "uFade": 2.8,
+        "uFlare": 1,
+        "uJet": 1,
+        "uBeat": 0.5,
+        "uSky": 1,
+        "uDisplayExposure": 0,
+        "uBloomStrength": 0,
+        "uBloomThreshold": 1,
+        "uDisplayTonemap": 4
+      }
+    },
+    {
+      "name": "clearing",
+      "values": {
+        "uTilt": 76,
+        "uTurn": 160,
+        "uSpin": 1.5,
+        "uRoll": 24,
+        "uDist": 16,
+        "uFov": 0.5,
+        "uDust": 0.8,
+        "uDisc": 70,
+        "uOpen": 62,
+        "uWall": 5,
+        "uHaze": 0.02,
+        "uFold": 1.05,
+        "uFreq": 2.4,
+        "uGrain": 0.3,
+        "uSharp": 7,
+        "uContrast": 2,
+        "uFall": 0.7,
+        "uStar": 150,
+        "uFade": 2.8,
+        "uFlare": 1,
+        "uJet": 1,
+        "uBeat": 0.5,
+        "uSky": 1,
+        "uDisplayExposure": 0,
+        "uBloomStrength": 0,
+        "uBloomThreshold": 1,
+        "uDisplayTonemap": 4
+      }
+    },
+    {
+      "name": "from above",
+      "values": {
+        "uTilt": 32,
+        "uTurn": 120,
+        "uSpin": 1.5,
+        "uRoll": 24,
+        "uDist": 16,
+        "uFov": 0.5,
+        "uDust": 2.1,
+        "uDisc": 70,
+        "uOpen": 48.5,
+        "uWall": 5,
+        "uHaze": 0.02,
+        "uFold": 1.05,
+        "uFreq": 2.4,
+        "uGrain": 0.3,
+        "uSharp": 7,
+        "uContrast": 2,
+        "uFall": 0.7,
+        "uStar": 130,
+        "uFade": 2.8,
+        "uFlare": 1,
+        "uJet": 1,
+        "uBeat": 0.5,
+        "uSky": 1,
+        "uDisplayExposure": 0,
+        "uBloomStrength": 0,
+        "uBloomThreshold": 1,
+        "uDisplayTonemap": 4
+      }
+    }
+  ],
+  "notes": "A star being born, seen across its disc, after photographs of HH 30 and L1527.\n\nGas let go with a little spin falls on parabolas (Ulrich, 1976). Every point of the cloud is traced back along its parabola to where its gas came from, by the root of a cubic, and the strands are folded noise written there, so they wind into the disc and fall without any simulation. The cleared poles are bounded by a surface the gas falls along.\n\nOne star lights the cloud by single scattering. What its light has lost on the way to a point is a map over direction and radius, O(texels x radii) once a frame; the picture is O(pixels x steps). The colours are extinction: dust takes blue first and scatters it first.\n\nThe star flares when it feeds. The flare crosses the cloud at a finite speed and each outburst leaves one knot in both jets, as in HH 212 (Zinnecker, McCaughrean and Rayner, 1998).\n\nSet by hand: the fold, the wall of the cavity, the light's falloff, which is steeper than the inverse square, the strength of extinction in each channel, light scattered more than once, the speeds, the colours of the jets and of the disc."
 }
