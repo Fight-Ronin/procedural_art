@@ -128,6 +128,9 @@ export class Uniforms {
     return this.cache.get(name) ?? null;
   }
 
+  /** False when the program does not declare it, or the compiler found it unused. */
+  has(name: string): boolean { return this.loc(name) !== null; }
+
   int(name: string, v: number) {
     const l = this.loc(name);
     if (l) this.gl.uniform1i(l, v);

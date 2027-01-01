@@ -319,8 +319,8 @@ const CHECKS: PieceCheck[] = pieceRefs().map((p) => {
   const over = OVERRIDES.find((o) => o.id === p.id) ?? { id: p.id };
   const meta = JSON.parse(
     readFileSync(path.join(ROOT, p.dir, 'meta.json'), 'utf8'),
-  ) as { passes?: unknown[]; poster?: { frame?: number } };
-  const stateful = (meta.passes?.length ?? 0) > 0;
+  ) as { passes?: { view?: boolean }[]; poster?: { frame?: number } };
+  const stateful = (meta.passes ?? []).some((p) => !p.view);
   const poster = meta.poster?.frame ?? 0;
   // Where to LOOK at the piece — every piece has an answer to that, stateful or
   // not. An explicit simFrame still wins, since it was chosen to be cheap.

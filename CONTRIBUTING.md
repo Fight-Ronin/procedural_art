@@ -137,6 +137,12 @@ later one sees the previous step; an earlier one, the current step.
 interpolate with `paBilinear`. `static` draws only on seeding. `lockstep`, on the
 piece, runs one substep of every pass before the next.
 
+**View.** `"view": true` marks a buffer that is a function of the time and the
+parameters: it is drawn for the picture, when something it reads has changed, and
+is square whatever the frame. It uses `uTime`, not `uFrame`. A piece with no other
+passes is no simulation: it can stand on any frame at once, and a slider moves it
+while it is held (tested).
+
 **Precision.** Set `"precision": "float32"` when half floats would make the state
 wrong, not merely coarse: step counts past 2048, or many small increments.
 

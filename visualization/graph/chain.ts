@@ -26,6 +26,8 @@ export interface PassSpec {
   substeps: number;
   /** Drawn only on seeding (see PassConfig.static in piece.ts). */
   static?: boolean;
+  /** Drawn for the picture instead of on a step (see PassConfig.view in piece.ts). */
+  view?: boolean;
   volume?: VolumePass;
 }
 
@@ -33,6 +35,24 @@ interface LivePass extends PassSpec {
   program: WebGLProgram;
   uniforms: Uniforms;
   target: PingPong | Single;
+}
+
+interface ViewPass extends LivePass {
+  inputs: Inputs;
+  /** The inputs it was last drawn from, and how many times it has been drawn. */
+  drawn: string;
+  version: number;
+}
+
+/** Writes down the parameters a program reads, instead of setting them. */
+class Inputs extends Uniforms {
+  seen = '';
+  private note(name: string, ...v: number[]) { if (this.has(name)) this.seen += `${name} ${v} `; }
+  override int(name: string, v: number) { this.note(name, v); }
+  override float(name: string, v: number) { this.note(name, v); }
+  override vec2(name: string, ...v: [number, number]) { this.note(name, ...v); }
+  override vec3(name: string, ...v: [number, number, number]) { this.note(name, ...v); }
+  override vec4(name: string, ...v: [number, number, number, number]) { this.note(name, ...v); }
 }
 
 export interface StepParams {
@@ -49,6 +69,7 @@ export interface StepParams {
  *
  *   - a pass reading ITSELF sees its previous step
  *   - a pass reading an EARLIER pass sees that pass's current step
+ *   - a `view` pass holds no state: settle() redraws it when its inputs change
  *
  * A target has its own absolute size, because the grid sets the scale of the
  * pattern: a larger one is a different picture, not a sharper one.
@@ -56,6 +77,7 @@ export interface StepParams {
 export class PassChain {
   private gl: WebGL2RenderingContext;
   private passes: LivePass[] = [];
+  private views: ViewPass[] = [];
   private volume: VolumeChain;
   private volumeIds: string[] = [];
   private pendingInit = true;
@@ -77,7 +99,7 @@ export class PassChain {
   }
 
   get ids(): string[] {
-    return [...this.volumeIds, ...this.passes.map((p) => p.id)];
+    return [...this.volumeIds, ...this.passes.map((p) => p.id), ...this.views.map((p) => p.id)];
   }
 
   get length(): number {
@@ -99,7 +121,7 @@ export class PassChain {
     this.lockstep = lockstep;
     this.at = 0;
     this.declared = new Map(specs.map((spec) => [spec.id, spec.size]));
-    this.passes = specs.map((spec) => {
+    const live = specs.map((spec): LivePass => {
       const points = spec.kind === 'points';
       const program = points
         ? createPointProgram(this.gl, spec.shader)
@@ -110,9 +132,12 @@ export class PassChain {
         uniforms: new Uniforms(this.gl, program),
         // A scatter pass is rebuilt from scratch every step, so it has no
         // previous state to read and needs only one target. See Single.
-        target: points ? new Single(this.gl) : new PingPong(this.gl),
+        target: points || spec.view ? new Single(this.gl) : new PingPong(this.gl),
       };
     });
+    this.passes = live.filter((p) => !p.view);
+    this.views = live.filter((p) => p.view)
+      .map((p) => ({ ...p, inputs: new Inputs(this.gl, p.program), drawn: '', version: 0 }));
     this.pendingInit = true;
   }
 
@@ -142,7 +167,7 @@ export class PassChain {
       this.pendingInit = true;
       return;
     }
-    const pass = this.passes.find((p) => p.id === id);
+    const pass = this.find(id);
     if (!pass) throw new Error(`no pass "${id}" (have: ${this.ids.join(', ')})`);
     pass.size = size ?? this.declared.get(id) ?? pass.size;
     pass.target.dispose();
@@ -155,7 +180,7 @@ export class PassChain {
    */
   readState(id: string): { width: number; height: number; data: Float32Array } {
     if (this.volume.has(id)) return this.volume.read(id);
-    const pass = this.passes.find((p) => p.id === id);
+    const pass = this.find(id);
     if (!pass) throw new Error(`no pass "${id}" (have: ${this.ids.join(', ')})`);
     const { gl } = this;
     const { width, height } = pass.target;
@@ -197,6 +222,18 @@ export class PassChain {
    */
   settle(p: Pick<StepParams, 'time' | 'frame' | 'seed' | 'quality'>, key: string | number, applyParams?: (u: Uniforms) => void): void {
     this.volume.settle(p, String(key), applyParams);
+    for (const v of this.views) {
+      const { inputs } = v;
+      inputs.seen = '';
+      applyParams?.(inputs);
+      const reads = v.shader.buffers.map((b) => this.views.find((o) => o.id === b.pass)?.version ?? `at ${p.frame}`);
+      const want = [inputs.seen, p.seed, inputs.has('uTime') ? p.time : '', ...reads].join('|');
+      // Square whatever the frame: a map of something, not a picture of it.
+      if (!v.target.resize(v.size, v.size) && want === v.drawn) continue;
+      this.draw(v, { ...p, quality: 1, mouse: [0, 0, 0, 0] }, applyParams, 0, 0);
+      v.drawn = want;
+      v.version++;
+    }
   }
 
   /** Substeps in one step when they can be taken in parts, else 1. */
@@ -250,6 +287,10 @@ export class PassChain {
     }
     this.pendingInit = false;
     return true;
+  }
+
+  private find(id: string): LivePass | undefined {
+    return this.passes.find((p) => p.id === id) ?? this.views.find((p) => p.id === id);
   }
 
   private draw(
@@ -322,7 +363,7 @@ export class PassChain {
     let next = unit;
     for (const b of bindings) {
       if (this.volume.has(b.pass)) { this.volume.bind(u, b.name, b.pass, next++); continue; }
-      const pass = this.passes.find((p) => p.id === b.pass);
+      const pass = this.find(b.pass);
       if (!pass) continue;
       gl.activeTexture(gl.TEXTURE0 + next);
       gl.bindTexture(gl.TEXTURE_2D, pass.target.read.tex);
@@ -337,10 +378,11 @@ export class PassChain {
   dispose(): void {
     this.volume.dispose();
     this.volumeIds = [];
-    for (const p of this.passes) {
+    for (const p of [...this.passes, ...this.views]) {
       this.gl.deleteProgram(p.program);
       p.target.dispose();
     }
     this.passes = [];
+    this.views = [];
   }
 }

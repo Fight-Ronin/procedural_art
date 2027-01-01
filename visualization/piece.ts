@@ -49,7 +49,13 @@ export interface PassConfig {
   mean?: string[];
   /** Volume passes only: solve laplacian(p) = output, and leave p in the field. */
   solve?: boolean;
-  /** Volume passes only: drawn once per picture instead of once per step. */
+  /**
+   * Drawn for the picture, when something it reads has changed, instead of on
+   * every step: a field that is a function of time and the parameters (021's
+   * sea). It holds no state, so a piece with no other passes can stand on any
+   * frame at once, and answers a slider while it is paused. Buffer and volume
+   * passes. A buffer one is square.
+   */
   view?: boolean;
 }
 
@@ -346,6 +352,9 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
     if (pc.static !== undefined && (typeof pc.static !== 'boolean' || (pc.static && points))) {
       throw new Error(`${where}: pass "${pc.id}" "static" must be true or false, and only on a buffer pass`);
     }
+    if (pc.view !== undefined && (typeof pc.view !== 'boolean' || (pc.view && shader.kind !== 'volume' && (points || pc.static || (pc.substeps ?? 1) !== 1)))) {
+      throw new Error(`${where}: pass "${pc.id}" "view" must be true or false, and only on a pass with no steps of its own`);
+    }
     if (shader.kind === 'volume') {
       const { volume } = meta;
       const names = [...(pc.into ?? []), ...(pc.mean ?? []), ...shader.buffers.map((b) => b.pass)];
@@ -367,7 +376,22 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
       size: pc.size ?? 512,
       substeps: pc.substeps ?? 1,
       static: pc.static ?? false,
+      view: pc.view ?? false,
     };
+  });
+
+  // A view pass is drawn after every step, in order: what it reads must be there by then.
+  const config = meta.passes ?? [], isView = (id: string) => passes.some((p) => p.id === id && p.view);
+  passes.forEach((p, i) => {
+    for (const { pass } of p.shader.buffers) {
+      const at = config.findIndex((c) => c.id === pass);
+      if (p.view && isView(pass) && at >= i) {
+        throw new Error(`${where}: view pass "${p.id}" reads "${pass}", which is not drawn before it`);
+      }
+      if (!p.view && p.kind !== 'volume' && isView(pass)) {
+        throw new Error(`${where}: pass "${p.id}" steps, so it cannot read "${pass}", which is drawn only for the picture`);
+      }
+    }
   });
 
   if (passes.some((p) => p.kind === 'volume') && passes.some((p) => p.kind !== 'volume')) {
@@ -426,7 +450,7 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
       ...meshes.flatMap((m) => [m.vert, m.frag] as ShaderModule[])]),
     ...displayParams(where, meta.display),
   ];
-  const facts = { params, stateful: passes.length > 0, poster: meta.poster };
+  const facts = { params, stateful: passes.some((p) => !p.view), poster: meta.poster };
   if (meta.run) checkRun(where, meta.run, facts);
   if (meta.site) checkSite(where, meta.site, facts);
 
