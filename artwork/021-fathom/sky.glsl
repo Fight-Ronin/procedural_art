@@ -33,4 +33,4 @@ float ozoneAt(vec3 sun) { return mix(2.4, 1.5, dayAt(sun)); }
 vec3 sunlight(vec3 sun) { return airOut(2.0, max(sun.z, 0.012), ozoneAt(sun)) * smoothstep(-0.03, 0.03, sun.z); }
 
 /** The camera's exposure: it opens up as the light goes. */
-float iris(vec3 sun) { return mix(3.4, 0.70, pow(sat(sun.z / 0.62), 0.45)); }
+float iris(vec3 sun) { return mix(3.6, 0.88, pow(sat(sun.z / 0.62), 0.34)); }

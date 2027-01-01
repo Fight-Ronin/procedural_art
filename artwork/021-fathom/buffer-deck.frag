@@ -1,7 +1,7 @@
 // 021 Fathom: how thick the cloud is, over a flat plane. It does not know the hour.
 #include "noise/fbm.glsl"
 
-uniform float uCloud; // @param 0 .. 1 = 0.46 "cloud"
+uniform float uCloud; // @param 0 .. 1 = 0.47 "cloud"
 
 void mainImage(out vec4 o, in vec2 p) {
     vec2 q = (p / uFullRes - 0.5) * 16.0;

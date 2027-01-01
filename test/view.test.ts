@@ -90,7 +90,7 @@ try {
   // Still water: a disc of sky whose rim is the critical angle.
   const rim = await s.page.evaluate(() => {
     const pa = window.__pa, W = 1200, fov = 116;
-    for (const [k, v] of Object.entries({ uSwell: 0, uBubbles: 0, uFish: 0, uHaze: 0, uShaft: 0, uAmbient: 0, uMurk: 0, uCloud: 0, uSpread: 4, uFov: fov })) pa.setParam(k, v);
+    for (const [k, v] of Object.entries({ uSwell: 0, uBubbles: 0, uFish: 0, uHaze: 0, uShaft: 0, uFalloff: 0, uAmbient: 0, uMurk: 0, uCloud: 0, uSpread: 4, uFov: fov })) pa.setParam(k, v);
     pa.setParam('uTilt', [0, 0]);
     const px = pa.renderAt(W, W, 0), row = W / 2, deg = 180 / Math.PI;
     return [0, 1, 2].map((c) => {

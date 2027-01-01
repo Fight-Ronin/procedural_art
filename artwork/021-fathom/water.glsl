@@ -8,9 +8,11 @@ const float WATER_IOR = 1.336;
 
 float sq(float x) { return x * x; }
 
-// Set by hand: clearer water in the evening, or no red would reach the eye.
-vec3 waterAbsorb(vec3 sun) { return vec3(0.30, 0.075, 0.045) * uMurk * mix(0.16, 1.0, dayAt(sun)); }
-vec3 waterScatter(vec3 sun) { return vec3(0.010, 0.016, 0.022) * uHaze * mix(0.45, 1.0, dayAt(sun)); }
+// Set by hand: clearer and warmer water in the evening, or no gold would reach the eye.
+/** 0 through the golden hour, 1 in the middle of the day. */
+float waterDay(vec3 sun) { return smoothstep(0.10, 0.60, sun.z); }
+vec3 waterAbsorb(vec3 sun) { return vec3(0.30, 0.075, 0.045) * uMurk * mix(0.16, 1.0, waterDay(sun)); }
+vec3 waterScatter(vec3 sun) { return mix(vec3(0.0088, 0.0058, 0.0044), vec3(0.0065, 0.0155, 0.0245), waterDay(sun)) * uHaze; }
 
 /** Where sunlight goes once it is under flat water. */
 vec3 sunInWater(vec3 sun) {

@@ -7,7 +7,7 @@ uniform sampler2D uLife;   // @buffer life
 #include "./sea.glsl"
 
 uniform float uHour;     // @param 6 .. 18.2 = 15 step 0.05 "time of day"
-uniform float uMurk;     // @param 0 .. 2 = 0.7 "absorption"
+uniform float uMurk;     // @param 0 .. 2 = 0.58 "absorption"
 uniform float uHaze;     // @param 0 .. 2.5 = 0.5 "haze"
 uniform float uShaft;    // @param 0 .. 3 = 1.3 "light shafts"
 #include "./water.glsl"
@@ -17,8 +17,9 @@ uniform float uSwell;    // @param 0 .. 0.36 = 0.20 "swell (rms height, m)"
 uniform float uDepth;    // @param 1.5 .. 9 = 4.6 "depth (m)"
 uniform float uFov;      // @param 80 .. 160 = 116 "field of view (degrees)"
 uniform vec2  uTilt;     // @param -0.8 .. 0.8 = 0,0.30 "tilt from straight up"
-uniform float uAmbient;  // @param 0 .. 2 = 0.3 "light in the deep"
-uniform float uSpread;   // @param 0 .. 6 = 1 "dispersion (water is 1)"
+uniform float uAmbient;  // @param 0 .. 2 = 0.42 "light in the deep"
+uniform float uSpread;   // @param 0 .. 6 = 2.5 "dispersion (water is 1)"
+uniform float uFalloff; // @param 0 .. 1 = 0.5 "lens falloff"
 uniform int   uBubbles;  // @param 0 .. 64 = 60 step 1 "bubbles"
 uniform int   uFish;     // @param 0 .. 96 = 64 step 1 "fish"
 
@@ -60,47 +61,80 @@ void bubbles(inout vec3 o, inout vec3 d, inout float dim) {
     dim = (1.0 - F) * (1.0 - F);
 }
 
-/**
- * The nearest fish along d from the eye: distance, or BIG. Lit from above through
- * the water, so from here it is mostly a shape against the light.
- */
-float fish(vec3 d, vec3 into, vec3 light, vec3 glow, vec3 deep, out vec3 col) {
-    float best = BIG;
-    col = vec3(0.0);
+/** Light reaching a fish from direction m: the water there, and past it the sky through still water. */
+vec3 around(vec3 m, vec3 sun, vec3 light, vec3 ext, vec3 deep) {
+    vec3 c = paBilinear(uBeams, beamUv(m)).rgb + deep * (1.1 + 0.9 * m.z), x;
+    float open = smoothstep(0.15, 0.95, m.z);   // soft: no scale is a perfect mirror
+    m = normalize(vec3(safeNorm(m.xy) * min(length(m.xy), 0.68), max(m.z, 0.74)));   // kept inside the window
+    if (open > 0.0 && optRefract(m, vec3(0.0, 0.0, -1.0), WATER_IOR, x)) c += open * min(skyAt(x, sun, light), vec3(5.0)) * 1.25 * exp(-ext * 1.3 * uDepth);
+    return c;
+}
+
+/** The nearest fish along d from the eye: distance, or BIG; its colour, and how much it hides. */
+float fish(vec3 d, vec3 sun, vec3 light, vec3 ext, vec3 deep, out vec4 col) {
+    float best = BIG, trunk, size;
+    int who = -1;
+    vec3 q;
+    mat3 M;
+    col = vec4(0.0);
     for (int i = 0; i < uFish; ++i) {
         vec4 at = lifeAt(i);
-        float b = dot(at.xyz, d), q = dot(at.xyz, at.xyz) - b * b, r = 0.56 * at.w;
-        if (b < 0.0 || b - r > best || q > r * r) continue;
+        float b = dot(at.xyz, d), c2 = dot(at.xyz, at.xyz) - b * b, r = 0.56 * at.w;
+        if (b < 0.0 || b - r > best || c2 > r * r) continue;
         vec4 go = lifeAt(96 + i);
         vec3 x = go.xyz, y = normalize(cross(vec3(0.0, 0.0, 1.0), x)), z = cross(x, y);
         // They lean into the turn, and show a flank.
-        float roll = 0.62 + 0.30 * sin(go.w * 0.21 + float(i));
+        float roll = 0.52 + 0.30 * sin(go.w * 0.21 + float(i));
         vec3 lean = y * cos(roll) + z * sin(roll);
         z = z * cos(roll) - y * sin(roll);
         y = lean;
-        mat3 M = mat3(x, y, z);               // fish to world
-        vec3 o = -at.xyz * M / at.w, e = d * M;
-        float t = (b - r) / at.w, end = (b + r) / at.w, h = 1.0;
-        for (int k = 0; k < 40 && t < end; ++k) {
-            h = fishBody(o + e * t, go.w);
-            if (h < 0.0015) break;
-            t += max(h, 0.003);
+        mat3 frame = mat3(x, y, z);           // fish to world
+        vec3 o = -at.xyz * frame / at.w, e = d * frame, place;
+        float t = (b - r) / at.w, end = (b + r) / at.w, h = 1.0, body = 1.0;
+        for (int k = 0; k < 44 && t < end; ++k) {
+            place = fishStraight(o + e * t, go.w);
+            body = fishTrunk(place);
+            h = min(body, fishFins(place));
+            if (h < 0.0012) break;
+            t += max(h, 0.0025);
         }
-        if (h >= 0.0015 || t * at.w > best) continue;
+        if (h >= 0.0012 || t * at.w > best) continue;
         best = t * at.w;
-        vec3 p = o + e * t;
-        vec2 g = vec2(0.004, 0.0);
-        vec3 n = M * normalize(vec3(fishBody(p + g.xyy, go.w), fishBody(p + g.yxy, go.w), fishBody(p + g.yyx, go.w)) - fishBody(p, go.w) + 1.0e-6);
-        // A dark back; a silver flank, which is a mirror of the water around it; an eye.
-        vec3 m = reflect(d, n), silver = mix(deep, glow, smoothstep(-0.5, 0.75, m.z));
-        float s = 0.5 - p.x, belly = smoothstep(0.045, -0.015, p.z), facing = sq(dot(n, y));
-        float scales = 0.88 + 0.12 * sin(150.0 * s + 90.0 * p.z) * sin(150.0 * s - 90.0 * p.z);
-        col = mix(glow * vec3(0.05, 0.09, 0.10), silver * scales, mix(0.12, 0.85, belly * (0.35 + 0.65 * facing)));
-        col *= mix(0.45, 1.0, smoothstep(0.9, 0.8, s));
-        float eye = length(vec2(s - 0.085, p.z - 0.012));
-        col = mix(col, glow * 0.75, smoothstep(0.024, 0.019, eye)) * smoothstep(0.010, 0.014, eye);
-        col += light * (0.8 * pow(sat(dot(m, -into)), 30.0) * belly + 0.06 * sat(dot(n, -into)));
+        who = i; q = place; trunk = body; M = frame; size = at.w;
     }
+    if (who < 0) return BIG;
+    float t = best / size;
+
+    vec4 here;
+    if (trunk > 0.004) {
+        // A fin: a few rays in a clear skin, lit from behind.
+        bool tail = q.x > 0.8;
+        float along = tail ? abs(q.z) / (q.x - 0.74) : q.z < 0.0 && abs(q.y) > 0.02 ? abs(q.y) / (q.x - 0.24) : q.x + 0.5 * abs(q.z);
+        float rays = 0.5 + 0.5 * sin(along * (tail ? 62.0 : 190.0));
+        here = vec4(around(d, sun, light, ext, deep) * vec3(0.22, 0.34, 0.37) * (abs(q.y) > 0.02 && !tail ? 0.45 : 1.0), (tail ? 0.52 : 0.40) + 0.34 * rays);
+    } else {
+        vec2 g = vec2(0.004, 0.0);
+        vec3 n = vec3(fishTrunk(q + g.xyy), fishTrunk(q + g.yxy), fishTrunk(q + g.yyx)) - fishTrunk(q);
+        n = normalize(n + 1.0e-6) * vec3(-1.0, 1.0, 1.0);          // s runs against x
+        FishSkin k = fishSkin(q, n, 2.0 * t * pxSize(), hash21(vec2(float(who), 31.0)));
+        vec3 N = M * n, P = M * k.plate;
+        P = normalize(P - d * max(dot(P, d) + 0.12, 0.0));   // none is seen from behind
+        vec3 m = reflect(d, P), mirror = around(m, sun, light, ext, deep);
+        vec3 above = around(vec3(0.0, 0.0, 1.0), sun, light, ext, deep), below = 0.5 * deep + 0.05 * above;
+        vec3 soft = mix(below, above, sq(0.5 + 0.5 * N.z));         // light from all round on a dull skin
+        // Set by hand: duller than a live fish, which would match the water and vanish;
+        // and the flash when a scale finds the sun.
+        vec3 silver = mirror * k.silver * vec3(0.50, 0.70, 0.70) * mix(0.50, 1.0, dayAt(sun)) + 0.05 * soft
+            + light * k.silver * 1.6 * pow(sat(dot(m, -sunInWater(sun))), 40.0);
+        vec3 pigment = soft * vec3(0.035, 0.11, 0.13) + 0.05 * mirror * vec3(0.6, 1.0, 1.0);
+        // The outline is skin and slime, which the light comes through.
+        float edge = sat(-dot(N, d) / 0.34);
+        here = vec4(mix(silver, pigment, k.dark), mix(0.45, 1.0, edge));
+    }
+    // Water between: its share of the shafts, and a fading into the light around.
+    vec3 veil = exp(-(ext * 1.6 + 0.045) * best);
+    col = vec4(here.rgb * veil + (1.0 - veil.b) * 0.6 * around(d, sun, light, ext, deep)
+        + paBilinear(uBeams, beamUv(d)).rgb * sat(best * max(d.z, 0.05) / uDepth), here.a);
     return best;
 }
 
@@ -114,24 +148,20 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     vec3 sun = sunAt(uHour), light = sunlight(sun), into = sunInWater(sun);
     vec3 scatter = waterScatter(sun), ext = waterAbsorb(sun) + scatter;
-    vec3 deep = vec3(0.02, 0.13, 0.36) * uAmbient * mix(0.35, 1.0, dayAt(sun));
+    vec3 deep = vec3(0.02, 0.13, 0.36) * uAmbient * mix(0.60, 1.0, dayAt(sun));
     vec3 ior = WATER_IOR + vec3(-0.0045, 0.0, 0.0055) * uSpread;
+
+    // A wide lens gathers less towards its edge.
+    float open = iris(sun) * mix(1.0, pow(cos(min(0.62 * r, 1.2)), 3.0), uFalloff);
 
     vec3 col = vec3(0.0), T = vec3(1.0);
     float dim = 1.0;
     // The shafts depend on the direction alone, and are summed along it beforehand.
     vec3 beams = paBilinear(uBeams, beamUv(d)).rgb;
-    if (uFish > 0) {
-        // What a fish mirrors is the sky, spread by the water.
-        float day = dayAt(sun);
-        vec3 glow = 0.6 * paBilinear(uSky, vec2(0.5)).rgb + mix(0.05, 0.42, day) * light * vec3(0.55, 0.9, 1.0), skin;
-        float t = fish(d, into, light, mix(0.35, 1.0, day) * glow, 0.4 * deep, skin);
-        if (t < BIG) {
-            float near = sat(t * max(d.z, 0.05) / uDepth);
-            fragColor = vec4((beams * near + skin * exp(-ext * (t + uDepth - t * d.z))
-                + deep * scatter * 1.6 * t) * iris(sun), 1.0);
-            return;
-        }
+    vec4 near = vec4(0.0);
+    if (uFish > 0 && fish(d, sun, light, ext, deep, near) < BIG && near.a >= 0.999) {
+        fragColor = vec4(near.rgb * open, 1.0);
+        return;
     }
     col += beams;
     bubbles(o, d, dim);
@@ -203,5 +233,5 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         o = p + m * 0.003;
         d = reflect(d, m);
     }
-    fragColor = vec4(min(col, vec3(40.0)) * iris(sun), 1.0);
+    fragColor = vec4(mix(min(col, vec3(40.0)), near.rgb, near.a) * open, 1.0);
 }

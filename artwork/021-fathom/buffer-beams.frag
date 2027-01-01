@@ -3,7 +3,7 @@ uniform sampler2D uSea;    // @buffer sea
 uniform sampler2D uShafts; // @buffer shafts
 
 uniform float uHour;     // @param 6 .. 18.2 = 15 step 0.05 "time of day"
-uniform float uMurk;     // @param 0 .. 2 = 0.7 "absorption"
+uniform float uMurk;     // @param 0 .. 2 = 0.58 "absorption"
 uniform float uHaze;     // @param 0 .. 2.5 = 0.5 "haze"
 uniform float uShaft;    // @param 0 .. 3 = 1.3 "light shafts"
 #include "./water.glsl"
