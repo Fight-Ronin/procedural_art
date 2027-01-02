@@ -155,8 +155,16 @@ export class PingPong {
   }
 
   get write(): Target {
-    if (!this.b) throw new Error('PingPong used before resize()');
-    return this.b;
+    if (!this.a) throw new Error('PingPong used before resize()');
+    return this.b ??= makeTarget(this.gl, this.format, this.width, this.height);
+  }
+
+  /** Give back the half nobody reads, until something writes again. */
+  trim(): void {
+    if (!this.b) return;
+    this.gl.deleteFramebuffer(this.b.fbo);
+    this.gl.deleteTexture(this.b.tex);
+    this.b = null;
   }
 
   swap(): void {

@@ -244,7 +244,7 @@ export class Stage {
   private dress = (u: Uniforms): void => {
     this.store.apply(u);
     // Texture unit 0 is the accumulator; buffers start at 1.
-    this.chain.bind(u, this.piece?.shader.buffers ?? [], 1);
+    this.chain.bind(u, this.piece?.buffers ?? [], 1);
   };
 
   /**

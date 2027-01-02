@@ -3,6 +3,7 @@
  * byte for byte; and every pass of 020 divides a mass of light by the area it
  * covers, so defocus moves light and makes none.
  */
+import { gridIndex } from '../visualization/gl/mesh.ts';
 import { buildPiece, type ShaderModule } from '../visualization/piece.ts';
 import { launch } from '../tools/lib/session.ts';
 import { check, section, throwsMessage } from './harness.ts';
@@ -21,6 +22,26 @@ await throwsMessage('a mesh missing a stage is refused', build([{ id: 'b', shade
 await throwsMessage('a mesh with no grid is refused', build([{ id: 'a', shader: 'mesh-a' }]), 'needs a "grid"');
 await throwsMessage('two meshes cannot share an id',
   build([{ id: 'a', shader: 'mesh-a', grid: [1, 1] }, { id: 'a', shader: 'mesh-a', grid: [1, 1] }]), 'share the id');
+
+{
+  // What the epilogue makes of a vertex number, against what the index calls each corner.
+  const grid: [number, number] = [5, 3], index = gridIndex(grid);
+  const place = (v: number) => {
+    const cell = Math.floor(v / 6), k = v % 6, x = k === 1 || k === 2 || k === 4 ? 1 : 0, y = k === 2 || k === 4 || k === 5 ? 1 : 0;
+    return `${cell % grid[0] + x},${Math.floor(cell / grid[0]) + y}`;
+  };
+  check('the index draws the triangles of the grid, in order', Array.from(index).every((v, i) => place(v) === place(i)));
+  check('and names every corner once', new Set(index).size === 6 * 4);
+}
+{
+  const reads = (name: string, pass: string): ShaderModule => ({ ...mod('mesh-vert'), buffers: [{ name, pass, label: '' }] });
+  const with_ = (vert: ShaderModule) => () => buildPiece('900-probe',
+    { id: '900', title: 'Probe', passes: [{ id: 'q', shader: 'buffer-q.frag', size: 8 }], meshes: [{ id: 'a', shader: 'mesh-a', grid: [1, 1] }] },
+    { ...files, 'main.frag': { ...mod('image'), buffers: [{ name: 'uQ', pass: 'q', label: '' }] }, 'buffer-q.frag': mod('buffer'), 'mesh-a.vert': vert });
+  check('a mesh may read a buffer the picture does not', with_(reads('uOther', 'q'))().buffers.length === 2);
+  await throwsMessage('one name is one buffer', with_(reads('uQ', 'mesh')), 'is buffer "q" in one shader');
+  await throwsMessage('and a buffer is a pass', with_(reads('uOther', 'none')), 'which is no pass');
+}
 
 const s = await launch(5257);
 try {

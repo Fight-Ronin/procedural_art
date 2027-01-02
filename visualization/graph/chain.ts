@@ -69,7 +69,8 @@ export interface StepParams {
  *
  *   - a pass reading ITSELF sees its previous step
  *   - a pass reading an EARLIER pass sees that pass's current step
- *   - a `view` pass holds no state: settle() redraws it when its inputs change
+ *   - a `view` pass holds no state: settle() redraws it when its inputs change,
+ *     from its seed and through all its substeps if it has any
  *
  * A target has its own absolute size, because the grid sets the scale of the
  * pattern: a larger one is a different picture, not a sharper one.
@@ -132,7 +133,7 @@ export class PassChain {
         uniforms: new Uniforms(this.gl, program),
         // A scatter pass is rebuilt from scratch every step, so it has no
         // previous state to read and needs only one target. See Single.
-        target: points || spec.view ? new Single(this.gl) : new PingPong(this.gl),
+        target: points || (spec.view && spec.substeps <= 1) ? new Single(this.gl) : new PingPong(this.gl),
       };
     });
     this.passes = live.filter((p) => !p.view);
@@ -226,11 +227,17 @@ export class PassChain {
       const { inputs } = v;
       inputs.seen = '';
       applyParams?.(inputs);
-      const reads = v.shader.buffers.map((b) => this.views.find((o) => o.id === b.pass)?.version ?? `at ${p.frame}`);
+      const reads = v.shader.buffers.filter((b) => b.pass !== v.id)
+        .map((b) => this.views.find((o) => o.id === b.pass)?.version ?? `at ${p.frame}`);
       const want = [inputs.seen, p.seed, inputs.has('uTime') ? p.time : '', ...reads].join('|');
       // Square whatever the frame: a map of something, not a picture of it.
       if (!v.target.resize(v.size, v.size) && want === v.drawn) continue;
-      this.draw(v, { ...p, quality: 1, mouse: [0, 0, 0, 0] }, applyParams, 0, 0);
+      const at = { ...p, quality: 1, mouse: [0, 0, 0, 0] as StepParams['mouse'] };
+      if (v.target instanceof PingPong) {
+        this.draw(v, at, applyParams, 0, 1);
+        for (let s = 0; s < v.substeps; s++) this.draw(v, at, applyParams, s, 0);
+        v.target.trim();
+      } else this.draw(v, at, applyParams, 0, 0);
       v.drawn = want;
       v.version++;
     }

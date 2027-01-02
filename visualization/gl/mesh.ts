@@ -24,7 +24,26 @@ export interface MeshSpec {
   count: number;
 }
 
-interface LiveMesh extends MeshSpec { program: WebGLProgram; uniforms: Uniforms }
+interface LiveMesh extends MeshSpec { program: WebGLProgram; uniforms: Uniforms; index: WebGLBuffer; type: number }
+
+/**
+ * The corners of a grid, each named by one of the vertex numbers the epilogue gives
+ * it (six a cell, EPILOGUE_MESH_VERT). Drawing by number lets the driver run a shared
+ * corner once: the same triangles in the same order for a third of the vertex work.
+ */
+export function gridIndex([cols, rows]: [number, number]): Uint16Array | Uint32Array {
+  const cells = cols * rows, out = cells * 6 > 65536 ? new Uint32Array(cells * 6) : new Uint16Array(cells * 6);
+  const corner = (x: number, y: number): number => {
+    const right = x === cols, top = y === rows, cell = (top ? y - 1 : y) * cols + (right ? x - 1 : x);
+    return cell * 6 + (right ? (top ? 2 : 1) : top ? 5 : 0);
+  };
+  for (let c = 0; c < cells; c++) {
+    const x = c % cols, y = Math.floor(c / cols);
+    const a = corner(x, y), b = corner(x + 1, y), d = corner(x + 1, y + 1), e = corner(x, y + 1);
+    out.set([a, b, d, a, d, e], c * 6);
+  }
+  return out;
+}
 
 /** Above every unit the chain can reach: a piece binds a handful of buffers. */
 export const MESH_UNIT = 15;
@@ -56,9 +75,13 @@ export class MeshLayer {
   setMeshes(specs: MeshSpec[]): void {
     const next = specs.map((s) => {
       const program = createMeshProgram(this.gl, s.vert, s.frag);
-      return { ...s, program, uniforms: new Uniforms(this.gl, program) };
+      const { gl } = this, corners = gridIndex(s.grid), index = gl.createBuffer()!;
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, corners, gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+      return { ...s, program, uniforms: new Uniforms(gl, program), index, type: corners instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT };
     });
-    for (const m of this.meshes) this.gl.deleteProgram(m.program);
+    for (const m of this.meshes) { this.gl.deleteProgram(m.program); this.gl.deleteBuffer(m.index); }
     this.meshes = next;
   }
 
@@ -99,8 +122,10 @@ export class MeshLayer {
       u.int('uQuality', p.quality);
       u.vec4('uMouse', p.mouse[0], p.mouse[1], p.mouse[2], p.mouse[3]);
       if (applyExtra) applyExtra(u);
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, m.grid[0] * m.grid[1] * 6, m.count);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.index);
+      gl.drawElementsInstanced(gl.TRIANGLES, m.grid[0] * m.grid[1] * 6, m.type, 0, m.count);
     }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
     gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return t.read.tex;

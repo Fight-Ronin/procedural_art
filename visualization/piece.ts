@@ -54,7 +54,9 @@ export interface PassConfig {
    * every step: a field that is a function of time and the parameters (021's
    * sea). It holds no state, so a piece with no other passes can stand on any
    * frame at once, and answers a slider while it is paused. Buffer and volume
-   * passes. A buffer one is square.
+   * passes. A buffer one is square. With `substeps` it may read itself: it is
+   * seeded (uInit) and run through all of them each time it is redrawn, for a
+   * function that has to be worked out step by step (022's field lines).
    */
   view?: boolean;
 }
@@ -172,6 +174,8 @@ export interface Piece {
   meta: PieceMeta;
   passes: PassSpec[];
   meshes: MeshSpec[];
+  /** Every buffer the image pass or a mesh reads, by sampler name. */
+  buffers: import('./params/schema.ts').BufferBinding[];
   /**
    * Union of the parameters declared across the image pass and every buffer
    * pass. A piece's parameters live wherever they are used — feed and kill
@@ -352,8 +356,8 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
     if (pc.static !== undefined && (typeof pc.static !== 'boolean' || (pc.static && points))) {
       throw new Error(`${where}: pass "${pc.id}" "static" must be true or false, and only on a buffer pass`);
     }
-    if (pc.view !== undefined && (typeof pc.view !== 'boolean' || (pc.view && shader.kind !== 'volume' && (points || pc.static || (pc.substeps ?? 1) !== 1)))) {
-      throw new Error(`${where}: pass "${pc.id}" "view" must be true or false, and only on a pass with no steps of its own`);
+    if (pc.view !== undefined && (typeof pc.view !== 'boolean' || (pc.view && shader.kind !== 'volume' && (points || pc.static)))) {
+      throw new Error(`${where}: pass "${pc.id}" "view" must be true or false, and only on a buffer or volume pass that is not static`);
     }
     if (shader.kind === 'volume') {
       const { volume } = meta;
@@ -385,7 +389,10 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
   passes.forEach((p, i) => {
     for (const { pass } of p.shader.buffers) {
       const at = config.findIndex((c) => c.id === pass);
-      if (p.view && isView(pass) && at >= i) {
+      if (p.view && pass === p.id && p.substeps <= 1) {
+        throw new Error(`${where}: view pass "${p.id}" reads itself, which means something only with "substeps"`);
+      }
+      if (p.view && isView(pass) && at >= i && pass !== p.id) {
         throw new Error(`${where}: view pass "${p.id}" reads "${pass}", which is not drawn before it`);
       }
       if (!p.view && p.kind !== 'volume' && isView(pass)) {
@@ -411,6 +418,18 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
     }
     return { id: mc.id, vert, frag, grid: mc.grid, count };
   });
+
+  // The picture and its meshes share one set of texture units, so one name is one buffer.
+  const bound = new Map(image.buffers.map((b) => [b.name, b]));
+  for (const { vert, frag } of meshes) {
+    for (const b of [...(vert as ShaderModule).buffers, ...(frag as ShaderModule).buffers]) {
+      if ((bound.get(b.name) ?? b).pass !== b.pass) {
+        throw new Error(`${where}: ${b.name} is buffer "${bound.get(b.name)!.pass}" in one shader of the picture and "${b.pass}" in another`);
+      }
+      if (b.pass !== 'mesh' && !seen.has(b.pass)) throw new Error(`${where}: a mesh reads buffer "${b.pass}", which is no pass`);
+      bound.set(b.name, b);
+    }
+  }
 
   if (meta.lockstep !== undefined) {
     if (typeof meta.lockstep !== 'boolean') {
@@ -462,6 +481,7 @@ export function buildPiece(dir: string, rawMeta: unknown, files: Record<string, 
     meta,
     passes,
     meshes,
+    buffers: [...bound.values()],
     params,
   };
 }

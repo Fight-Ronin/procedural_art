@@ -2,6 +2,7 @@ import { buildPiece, type Piece, type PieceMeta, type ShaderModule } from '../vi
 import type { Snapshot } from '../visualization/params/store.ts';
 import { Player } from './player.ts';
 import type { SiteConfig } from '../visualization/live.ts';
+import { defaultValue, type ParamSpec } from '../visualization/params/schema.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const METAS = import.meta.glob<{ default: PieceMeta }>('../artwork/*/meta.json', { eager: true });
@@ -194,7 +195,7 @@ function goLive(delay: number): void {
       strips[i].pic.append(player!.canvas);
       if (!(await player!.load(piece, alive))) return;
       player!.playing = !calm.matches; player!.grownAtOnce = calm.matches;
-      lampMoved = false;
+      lampMoved = false; carriedAt = 0;
       // It starts from bare stone, not from the still, so a visit can open on a druse nobody has seen.
       if (player!.develop) another();
       liveIndex = i;
@@ -250,6 +251,7 @@ function tick(now: number): void {
       if (player.frame >= player.warm) { shown = true; player.canvas.classList.add('on'); }
     }
     // Until then nobody sees the canvas, so the time goes to getting there.
+    giveBack(ms, now);
     if (shown) player.draw(ms, now < busyUntil);
     // A finished growth is held for a few seconds, then another one starts.
     // Not while somebody is working the lamp: then this one is theirs.
@@ -278,16 +280,40 @@ addEventListener('pointermove', (e) => {
   if (travel > 24) { travel = 0; stir(); }
 });
 
-let lampMoved = false;
-/** Drag the lamp behind the picture: it follows the hand, `dx` and `dy` in stage pixels. */
+let lampMoved = false, carriedAt = 0;
+type Slide = ParamSpec & { min: number; max: number };
+const ranges = (names: string[]) => names.map((n) => player!.store.specs.find((x) => x.name === n) as Slide);
+/** Drag the lamp behind the picture, or the thing in it: it follows the hand, `dx` and `dy` in stage pixels. */
 function drag(dx: number, dy: number): void {
-  const lamp = strips[open].room.lamp, st = player!.store;
+  const { lamp, carry } = strips[open].room, st = player!.store;
+  if (carry) {
+    const unit = Math.min(...stage), by = [dx / unit, -dy / unit], at = ranges(carry);
+    at.forEach((s, i) => st.set(carry[i], Math.min(s.max, Math.max(s.min, (st.get(carry[i]) as number) + by[i]))));
+    carriedAt = performance.now();
+    return;
+  }
   if (!lamp) return;
-  const [az, el] = lamp.map((n) => st.specs.find((x) => x.name === n) as { min: number; max: number });
+  const [az, el] = ranges(lamp);
   const turn = (st.get(lamp[0]) as number) + dx / stage[1] * 130, span = az.max - az.min;
   st.set(lamp[0], az.min + (((turn - az.min) % span) + span) % span);
   st.set(lamp[1], Math.min(el.max, Math.max(el.min, (st.get(lamp[1]) as number) - dy / stage[1] * 70)));
   lampMoved = true;
+}
+
+/** What was carried goes back once the hand has been away a while. Held still, it stays where it was put. */
+function giveBack(ms: number, now: number): void {
+  const names = strips[open].room.carry;
+  if (!names || !carriedAt || !player!.playing) return;
+  if (fingers.size) carriedAt = now;
+  if (now - carriedAt < 5000) return;
+  const st = player!.store, ease = 1 - Math.exp(-ms / 600);
+  let away = 0;
+  ranges(names).forEach((s, i) => {
+    const v = st.get(names[i]) as number, home = defaultValue(s) as number, d = home - v;
+    away = Math.max(away, Math.abs(d));
+    st.set(names[i], Math.abs(d) < 1e-4 ? home : v + d * ease);
+  });
+  if (away < 1e-4) carriedAt = 0;
 }
 
 function another(): void { lampMoved = false; player?.another(); }
@@ -302,8 +328,8 @@ function say(): void {
   }
   if (!player) { line.textContent = ''; return; }
   const z = player.view.z;
-  const { lamp, drag: does = 'move the lamp' } = strips[open].room;
-  if (z < 1.02) line.textContent = lamp ? `Drag to ${does}. Scroll to go in` : 'Scroll to go in';
+  const { lamp, carry, drag: does = 'move the lamp' } = strips[open].room;
+  if (z < 1.02) line.textContent = lamp || carry ? `Drag to ${does}. Scroll to go in` : 'Scroll to go in';
   else {
     const tall = stage[1] * Math.min(devicePixelRatio || 1, 2) * z;
     const unit = 10 ** Math.max(0, Math.floor(Math.log10(tall)) - 1);
@@ -341,19 +367,20 @@ function controls(): void {
   const inputs: (() => void)[] = [];
   const sliders = () => inputs.forEach((f) => f());
   for (const knob of s.room.knobs) {
-    const [name, short] = knob.split('|');
+    const [name, short, when] = knob.split('|');
     const spec = pl.store.specs.find((x) => x.name === name);
     if (spec?.kind !== 'float' && spec?.kind !== 'int') continue; // buildPiece has refused any other
     const l = document.createElement('label'), i = document.createElement('input');
     l.textContent = short ?? spec.label.replace(/\s*\(.*\)/, ''); i.type = 'range'; i.id = `k-${name}`;
     i.min = String(spec.min); i.max = String(spec.max); i.step = String(spec.kind === 'int' ? spec.step : (spec.max - spec.min) / 400);
-    i.oninput = () => { pl.store.set(name, Number(i.value)); busy(); };
-    i.onchange = again;
+    const put = () => { pl.store.set(name, Number(i.value)); busy(); };
+    if (when !== 'release') i.oninput = put;
+    i.onchange = () => { put(); again(); };
     inputs.push(() => { i.value = String(pl.store.get(name)); });
     l.append(i); knobs.append(l);
   }
   sliders();
-  $('seed').hidden = !pl.stateful;
+  $('seed').hidden = !pl.stateful && !s.room.again;
   $('seed').textContent = s.room.again ?? 'Start again';
   $('hold').textContent = pl.playing ? 'Hold still' : 'Let it run';
   say();
@@ -428,7 +455,7 @@ wall.addEventListener('pointermove', (e) => {
     const other = [...fingers].find(([id]) => id !== e.pointerId)![1];
     const d = (p: [number, number]) => Math.hypot(p[0] - other[0], p[1] - other[1]);
     zoom(d(now) / Math.max(1, d(was)), (now[0] + other[0]) / 2, (now[1] + other[1]) / 2 - top());
-  } else if (player.view.z < 1.02 && strips[open].room.lamp && liveIndex === open) {
+  } else if (player.view.z < 1.02 && (strips[open].room.lamp || strips[open].room.carry) && liveIndex === open) {
     drag(now[0] - was[0], now[1] - was[1]); busy();
   } else {
     player.view.x -= (now[0] - was[0]) / player.view.z; player.view.y += (now[1] - was[1]) / player.view.z;

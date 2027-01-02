@@ -48,9 +48,11 @@ code names a piece (tested).
 | fine | `uQuality` changes the picture, not only its noise |
 | sorts | `seed % sorts` picks a kind |
 
-`site` is how it hangs. Optional: `lamp`, two angles a drag moves; `drag`, what
-the hint says that does, when they are not a lamp's; `deep`, the
-deepest zoom; `again`, the words on the restart button. A wrong key or an unknown
+`site` is how it hangs. Optional: `lamp`, two angles a drag moves; `carry`, two
+offsets of a thing a drag takes along, which goes back by itself; `drag`, what the
+hint says either does, when it is not a lamp; `deep`, the deepest zoom; `again`, the
+words on the button for another seed. A knob ending in `|release` waits for the hand
+to let go. A wrong key or an unknown
 parameter is refused by name.
 
 `notes` says what the piece is, how it is computed, and what is set by hand.
@@ -142,7 +144,8 @@ piece, runs one substep of every pass before the next.
 parameters: it is drawn for the picture, when something it reads has changed, and
 is square whatever the frame. It uses `uTime`, not `uFrame`. A piece with no other
 passes is no simulation: it can stand on any frame at once, and a slider moves it
-while it is held (tested).
+while it is held (tested). With `substeps` it may read itself: seeded, then run
+through all of them each time it is drawn.
 
 **Precision.** Set `"precision": "float32"` when half floats would make the state
 wrong, not merely coarse: step counts past 2048, or many small increments.
@@ -174,7 +177,8 @@ shape: widen it by `pxSize()` and divide its light by the added area.
 "meshes": [{ "id": "combs", "shader": "mesh-comb", "grid": [6, 10], "count": 496 }]
 ```
 
-The picture reads them with `uniform sampler2D uMesh; // @buffer mesh`.
+The picture reads them with `uniform sampler2D uMesh; // @buffer mesh`. A mesh reads
+any pass with `texelFetch`, under the name the picture uses for it.
 
 ## basics/
 

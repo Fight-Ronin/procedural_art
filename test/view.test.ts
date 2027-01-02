@@ -12,15 +12,17 @@ section('view passes');
 const mod = (kind: ShaderModule['kind'], ...reads: string[]): ShaderModule =>
   ({ code: '', map: [], entry: 'x', kind, params: [], buffers: reads.map((pass) => ({ name: `u${pass}`, pass })) as ShaderModule['buffers'] });
 const files = {
-  'main.frag': mod('image'), 'buffer-a.frag': mod('buffer'), 'buffer-b.frag': mod('buffer', 'a'), 'points-p.vert': mod('points'),
+  'main.frag': mod('image'), 'buffer-a.frag': mod('buffer'), 'buffer-b.frag': mod('buffer', 'a'), 'buffer-c.frag': mod('buffer', 'c'), 'points-p.vert': mod('points'),
 };
 const build = (passes: unknown, more = {}) => () => buildPiece('900-probe', { id: '900', title: 'Probe', passes, ...more }, files);
 const A = { id: 'a', shader: 'buffer-a.frag', view: true }, B = { id: 'b', shader: 'buffer-b.frag', view: true };
 check('a view pass may read one before it', build([A, B])().passes.every((p) => p.view === true));
 await throwsMessage('but not one after it', build([B, A]), 'not drawn before it');
 await throwsMessage('a pass that steps cannot read one', build([A, { ...B, view: false }]), 'drawn only for the picture');
-await throwsMessage('a view pass has no substeps', build([{ ...A, substeps: 2 }]), 'no steps of its own');
-await throwsMessage('and draws no points', build([{ id: 'p', shader: 'points-p.vert', count: 4, view: true }]), 'no steps of its own');
+await throwsMessage('a view pass draws no points', build([{ id: 'p', shader: 'points-p.vert', count: 4, view: true }]), 'only on a buffer or volume pass');
+const SELF = { id: 'c', shader: 'buffer-c.frag', view: true };
+check('a view pass with substeps may read itself', build([{ ...SELF, substeps: 2 }])().passes[0].substeps === 2);
+await throwsMessage('and one without may not', build([SELF]), 'only with "substeps"');
 await throwsMessage('a piece with no other passes is no simulation', build([A], { run: { warm: 3 } }), 'this piece has none');
 
 const s = await launch(5258);

@@ -33,20 +33,29 @@ export interface SiteConfig {
   ground: string;
   ink: string;
   about: string;
-  /** Parameters worth handing to a stranger; `uName|Label` shortens a label that would wrap. */
+  /**
+   * Parameters worth handing to a stranger; `uName|Label` shortens a label that would
+   * wrap. `uName|Label|release` waits for the hand to let go: for one whose change is
+   * worked out in tenths of a second, which would stall the picture on every step.
+   */
   knobs: string[];
   /** Dragging the picture moves this lamp: its azimuth and height, in degrees. */
   lamp?: [string, string];
-  /** What the hint says a drag does, when the two angles are not a lamp's. */
+  /**
+   * Dragging the picture takes this thing along with the hand: its offset across and up,
+   * in art units. Let go, it goes back after a while. `drag` says what it is.
+   */
+  carry?: [string, string];
+  /** What the hint says a drag does, when it does not move a lamp. */
   drag?: string;
   /** Deepest zoom, when it is not the default (64, or 12 for a simulation, whose grid ends). */
   deep?: number;
-  /** What the button that begins the simulation again says. */
+  /** What the button for another seed says. A piece without a simulation has the button only if this is set. */
   again?: string;
 }
 
 const RUN = ['warm', 'finishes', 'develop', 'strata', 'regrow', 'fine', 'sorts'];
-const SITE = ['ground', 'ink', 'about', 'knobs', 'lamp', 'drag', 'deep', 'again'];
+const SITE = ['ground', 'ink', 'about', 'knobs', 'lamp', 'carry', 'drag', 'deep', 'again'];
 
 interface Facts { params: ParamSpec[]; stateful: boolean; poster?: { frame?: number } }
 
@@ -90,15 +99,25 @@ export function checkSite(where: string, site: SiteConfig, { params }: Facts): v
   if (!Array.isArray(site.knobs) || site.knobs.length === 0) throw new Error(`${where}: meta.json site.knobs needs a parameter`);
   const slides = (name: string, kinds: string[]) => params.some((s) => s.name === name && kinds.includes(s.kind));
   for (const knob of site.knobs) {
-    if (!slides(knob.split('|')[0], ['float', 'int'])) {
-      throw new Error(`${where}: meta.json site.knobs names ${knob.split('|')[0]}, which is not a number this piece declares`);
+    const [name, , when] = knob.split('|');
+    if (!slides(name, ['float', 'int'])) {
+      throw new Error(`${where}: meta.json site.knobs names ${name}, which is not a number this piece declares`);
+    }
+    if (when !== undefined && when !== 'release') {
+      throw new Error(`${where}: meta.json site.knobs says "${when}" of ${name}; expected "release" or nothing`);
     }
   }
   if (site.lamp !== undefined && !(site.lamp.length === 2 && site.lamp.every((n) => slides(n, ['float'])))) {
     throw new Error(`${where}: meta.json site.lamp needs two float parameters, azimuth and height`);
   }
-  if (site.drag !== undefined && !(site.lamp && typeof site.drag === 'string' && site.drag.trim())) {
-    throw new Error(`${where}: meta.json site.drag says what moving site.lamp does; it needs words, and the lamp`);
+  if (site.carry !== undefined) {
+    if (site.lamp) throw new Error(`${where}: meta.json site has a lamp and a carry, and one hand`);
+    if (!(site.carry.length === 2 && site.carry.every((n) => slides(n, ['float'])) && site.drag)) {
+      throw new Error(`${where}: meta.json site.carry needs two float parameters, across and up, and a site.drag that says what they move`);
+    }
+  }
+  if (site.drag !== undefined && !((site.lamp || site.carry) && typeof site.drag === 'string' && site.drag.trim())) {
+    throw new Error(`${where}: meta.json site.drag says what moving site.lamp or site.carry does; it needs words, and one of them`);
   }
   if (site.deep !== undefined && !(site.deep >= 1)) throw new Error(`${where}: meta.json site.deep is ${site.deep}; expected 1 or more`);
 }
