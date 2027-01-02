@@ -2,6 +2,7 @@
 // What the water does to light on its way through. The including file
 // declares uMurk, uHaze and uShaft.
 #include "./sky.glsl"
+#include "./beam.glsl"
 #include "optics/glass.glsl"
 
 const float WATER_IOR = 1.336;
@@ -26,7 +27,3 @@ float beamGain(vec3 d, vec3 into, vec3 sun) {
     float c = dot(d, -into);
     return (0.0796 * 0.4375 / pow(1.5625 - 1.5 * c, 1.5) + 0.006) * 14.0 * uShaft * mix(0.5, 1.0, dayAt(sun));
 }
-
-/** Directions out to 126 degrees from the zenith, as a disc. */
-const float BEAM_REACH = 2.2;
-vec2 beamUv(vec3 d) { return safeNorm(d.xy) * min(acos(clamp(d.z, -1.0, 1.0)) / BEAM_REACH, 0.998) * 0.5 + 0.5; }

@@ -48,7 +48,7 @@ try {
   // The waves, and the sea they make.
   const at = (frame: number) => s.page.evaluate((f) => {
     window.__pa.renderAt(64, 64, f);
-    return { waves: window.__pa.passState('waves').data, sea: window.__pa.passState('sea') };
+    return { waves: window.__pa.passState('waves').data, sea: window.__pa.passState('sea'), slope: window.__pa.passState('slope') };
   }, frame);
   const one = await at(60), two = await at(66);
   const table = (d: number[]) => Array.from({ length: 88 }, (_, i) => d.slice(4 * i, 4 * i + 4));
@@ -62,7 +62,8 @@ try {
   check('and runs at sqrt(g k)', slip < 1e-4, String(slip));
 
   const { width: n, data } = one.sea;
-  let worst = 0, control = 0;
+  const m = one.slope.width;
+  let worst = 0, control = 0, tilt = 0;
   for (let k = 0; k < 400; k++) {
     const i = (k * 197) % n, j = (k * 311 + 7) % n, x = (i + 0.5) * 24 / n, y = (j + 0.5) * 24 / n;
     let u = x, v = y, h = 0, flat = 0;
@@ -77,8 +78,50 @@ try {
     }
     worst = Math.max(worst, Math.abs(h - data[4 * (j * n + i)])); control = Math.max(control, Math.abs(flat - h));
   }
+  for (let k = 0; k < 200; k++) {
+    const i = (k * 197) % m, j = (k * 311 + 7) % m, x = (i + 0.5) * 24 / m, y = (j + 0.5) * 24 / m;
+    // The slope at x, as a difference between heights a millimetre apart.
+    const high = (x: number, y: number) => {
+      let u = x, v = y, h = 0;
+      for (let it = 0; it < 80; it++) {
+        let mx = 0, my = 0; h = 0;
+        for (const [kx, ky, a, ph] of w1) {
+          const th = kx * u + ky * v + ph, K = Math.hypot(kx, ky);
+          h += a * Math.cos(th); mx -= 0.8 * a * Math.sin(th) * kx / K; my -= 0.8 * a * Math.sin(th) * ky / K;
+        }
+        u += 0.7 * (x - mx - u); v += 0.7 * (y - my - v);
+      }
+      return h;
+    };
+    const e = 5e-4, at = 4 * (j * m + i);
+    tilt = Math.max(tilt, Math.abs((high(x + e, y) - high(x - e, y)) / (2 * e) - one.slope.data[at]),
+      Math.abs((high(x, y + e) - high(x, y - e)) / (2 * e) - one.slope.data[at + 1]));
+  }
+  check('the slope map is its slope, to 0.02', tilt < 0.02, tilt.toFixed(4));
   check('the map is the pinched surface, to 5 mm', worst < 0.005, `${(worst * 1000).toFixed(2)} mm`);
   check('control: unpinched, it would be out by far more', control > 0.02, `${(control * 1000).toFixed(0)} mm`);
+
+  // Nobody in the way may be missing from the mask of who might be.
+  const who = await s.page.evaluate(() => {
+    const pa = window.__pa, life = pa.passState('life').data, { width: n, data } = pa.passState('who');
+    let missed = 0, asked = 0, bits = 0;
+    for (const v of data) for (let b = v; b > 0; b >>= 1) bits += b & 1;
+    for (const [from, count, channel, share] of [[0, 64, 0, 0.56], [192, 60, 9, 1]]) for (let i = 0; i < count; i++) {
+      const [x, y, z, size] = life.slice(4 * (from + i), 4 * (from + i) + 4), c = channel + Math.floor(i / 11);
+      for (let k = 0; k < 60; k++) {
+        // A point on its sphere, and the way there from the eye.
+        const t = 2.399963 * k, w = 1 - (2 * k + 1) / 60, q = Math.sqrt(1 - w * w), r = size * share * 0.999;
+        const p = [x + r * q * Math.cos(t), y + r * q * Math.sin(t), z + r * w], far = Math.hypot(...p), flat = Math.hypot(p[0], p[1]) || 1;
+        const reach = Math.acos(p[2] / far) / 2.2, cell = (v: number) => Math.floor((v / flat * reach * 0.5 + 0.5) * 64);
+        const at = 4 * ((cell(p[1]) + 64 * (c >> 3)) * n + cell(p[0]) + 64 * ((c >> 2) & 1)) + (c & 3);
+        asked++;
+        if (!((data[at] >> (i % 11)) & 1)) missed++;
+      }
+    }
+    return { missed, asked, mean: bits / 4096 };
+  });
+  check('every fish and bubble is in the mask of the rays that meet it', who.missed === 0, `${who.missed} of ${who.asked}`);
+  check('and the mask is short', who.mean < 12, `${who.mean.toFixed(1)} of 124 to a direction`);
 
   const levels = await s.page.evaluate(() => {
     const { width: n, data } = window.__pa.passState('shafts'), m = new Array(16).fill(0);

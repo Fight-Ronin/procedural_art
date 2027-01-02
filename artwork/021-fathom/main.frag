@@ -4,6 +4,8 @@ uniform sampler2D uSea;    // @buffer sea
 uniform sampler2D uSky;    // @buffer sky
 uniform sampler2D uBeams;  // @buffer beams
 uniform sampler2D uLife;   // @buffer life
+uniform sampler2D uSlope;  // @buffer slope
+uniform sampler2D uWho;    // @buffer who
 #include "./sea.glsl"
 
 uniform float uHour;     // @param 6 .. 18.2 = 15 step 0.05 "time of day"
@@ -12,6 +14,8 @@ uniform float uHaze;     // @param 0 .. 2.5 = 0.5 "haze"
 uniform float uShaft;    // @param 0 .. 3 = 1.3 "light shafts"
 #include "./water.glsl"
 #include "./fish.glsl"
+#include "./who.glsl"
+#include "./cubic.glsl"
 
 uniform float uSwell;    // @param 0 .. 0.36 = 0.20 "swell (rms height, m)"
 uniform float uDepth;    // @param 1.5 .. 9 = 4.6 "depth (m)"
@@ -20,8 +24,6 @@ uniform vec2  uTilt;     // @param -0.8 .. 0.8 = 0,0.30 "tilt from straight up"
 uniform float uAmbient;  // @param 0 .. 2 = 0.42 "light in the deep"
 uniform float uSpread;   // @param 0 .. 6 = 2.5 "dispersion (water is 1)"
 uniform float uFalloff; // @param 0 .. 1 = 0.5 "lens falloff"
-uniform int   uBubbles;  // @param 0 .. 64 = 60 step 1 "bubbles"
-uniform int   uFish;     // @param 0 .. 96 = 64 step 1 "fish"
 
 const float SUN_WIDTH = 0.016;
 
@@ -36,16 +38,20 @@ vec3 skyAt(vec3 d, vec3 sun, vec3 light) {
 
 vec4 lifeAt(int i) { return texelFetch(uLife, ivec2(i % 16, i / 16), 0); }
 
+/** Channel k of the mask of those a ray from the eye along d might meet. */
+uint whoAt(vec3 d, int k) {
+    ivec2 at = ivec2(beamUv(d) * float(WHO_N)) + WHO_N * ivec2((k >> 2) & 1, k >> 3);
+    return uint(texelFetch(uWho, at, 0)[k & 3]);
+}
+
 /** A ball of air in the way turns the ray, twice, or mirrors it: near the rim it always does. */
 void bubbles(inout vec3 o, inout vec3 d, inout float dim) {
     float best = BIG;
     vec4 hit = vec4(0.0);
-    for (int i = 0; i < uBubbles; ++i) {
-        vec4 k = lifeAt(192 + i);
-        vec3 c = k.xyz;
-        float size = k.w;
-        float b = dot(c, d), q = dot(c, c) - b * b;
-        if (b > 0.0 && b < best && q < size * size) { best = b; hit = vec4(c, size); }
+    for (int c = WHO_BUBBLE; c < 15; ++c) for (uint mask = whoAt(d, c); mask != 0u;) {
+        vec4 k = lifeAt(192 + (c - WHO_BUBBLE) * WHO_BITS + whoNext(mask));
+        float b = dot(k.xyz, d), q = dot(k.xyz, k.xyz) - b * b;
+        if (b > 0.0 && b < best && q < k.w * k.w) { best = b; hit = k; }
     }
     if (best == BIG) return;
     float t = best - sqrt(max(hit.w * hit.w - dot(hit.xyz, hit.xyz) + best * best, 0.0));
@@ -77,7 +83,8 @@ float fish(vec3 d, vec3 sun, vec3 light, vec3 ext, vec3 deep, out vec4 col) {
     vec3 q;
     mat3 M;
     col = vec4(0.0);
-    for (int i = 0; i < uFish; ++i) {
+    for (int c = 0; c < WHO_BUBBLE; ++c) for (uint mask = whoAt(d, c); mask != 0u;) {
+        int i = c * WHO_BITS + whoNext(mask);
         vec4 at = lifeAt(i);
         float b = dot(at.xyz, d), c2 = dot(at.xyz, at.xyz) - b * b, r = 0.56 * at.w;
         if (b < 0.0 || b - r > best || c2 > r * r) continue;
@@ -159,7 +166,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     // The shafts depend on the direction alone, and are summed along it beforehand.
     vec3 beams = paBilinear(uBeams, beamUv(d)).rgb;
     vec4 near = vec4(0.0);
-    if (uFish > 0 && fish(d, sun, light, ext, deep, near) < BIG && near.a >= 0.999) {
+    if (fish(d, sun, light, ext, deep, near) < BIG && near.a >= 0.999) {
         fragColor = vec4(near.rgb * open, 1.0);
         return;
     }
@@ -171,8 +178,12 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     int bounces = uQuality > 0 ? 4 : 3, march = uQuality > 0 ? 64 : 34;
     for (int n = 0; n < bounces; ++n) {
         // Below the lowest trough there is nothing to meet.
-        float t = d.z > 1.0e-3 ? max((-top - o.z) / d.z, 0.0) : 0.0, last = t, gap = 0.0;
+        float t = d.z > 1.0e-3 ? max((-top - o.z) / d.z, 0.0) : 0.0, last = t, gap = 0.0, before = 0.0;
         float end = d.z > 1.0e-3 ? min(far, (top - o.z) / d.z + 0.3) : (o.z > -top ? min(far, (-top - o.z) / min(d.z, -1.0e-3)) : 0.0);
+        // How fast a ray can close on the sea, whose slope passes this in one place of a
+        // thousand. One that only draws away is done.
+        float closing = d.z + (0.1 + 6.0 * uSwell) * length(d.xy);
+        if (closing <= 0.0) end = 0.0;
         bool hit = false;
         if (n > 0) t += 0.03;
         for (int k = 0; k < march && t < end; ++k) {
@@ -180,18 +191,26 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
             gap = seaMap(p.xy).x - p.z;
             if (gap <= 0.0) { hit = true; break; }
             last = t;
-            t += max(gap * 0.62, 0.02 + 0.006 * t);
+            before = gap;
+            t += max(gap / closing, 0.02 + 0.006 * t);
         }
         Sea s;
         if (hit) {
-            for (int k = 0; k < 5; ++k) {
-                float m = 0.5 * (last + t);
+            // Where the two gaps would meet zero, twice.
+            for (int k = 0; k < 2; ++k) {
+                float m = mix(last, t, clamp(before / max(before - gap, 1.0e-6), 0.02, 0.98));
                 vec3 p = o + d * m;
-                if (seaMap(p.xy).x > p.z) last = m; else t = m;
+                float g = seaMap(p.xy).x - p.z;
+                if (g > 0.0) { last = m; before = g; } else { t = m; gap = g; }
             }
-            // From here the waves themselves, not the map: no zoom finds its grid.
-            t = 0.5 * (last + t);
-            for (int k = 0; k <= min(uQuality, 1); ++k) {
+            t = mix(last, t, clamp(before / max(before - gap, 1.0e-6), 0.0, 1.0));
+            if (uQuality == 0) {
+                vec3 p = o + d * t, m = cubicAt(uSlope, ivec2(0), textureSize(uSlope, 0).x, p.xy / SEA_L).xyz;
+                s.grad = m.xy;
+                t += clamp((m.z - p.z) / (d.z - dot(m.xy, d.xy) + 1.0e-3), -0.05, 0.05);
+            }
+            // At rest the waves themselves, not a map: no zoom finds its grid.
+            else for (int k = 0; k < 2; ++k) {
                 vec3 p = o + d * t;
                 vec2 u = p.xy + seaMap(p.xy).yz;
                 s = seaAt(u);
