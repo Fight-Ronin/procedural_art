@@ -1,0 +1,44 @@
+{
+  "id": "022",
+  "slug": "totality",
+  "title": "Totality",
+  "display": { "exposure": 0.35, "tonemap": "tanh" },
+  "date": "2027-01-01",
+  "tags": ["sun", "eclipse", "magnetic-field", "mesh", "stateless"],
+  "site": {
+    "ground": "#1b2030",
+    "ink": "#e4e7ee",
+    "about": "A total eclipse of the sun. Every strand of the corona is one line of the sun's magnetic field, traced from its surface.",
+    "knobs": [
+      "uIron|Iron light",
+      "uActivity|Solar activity|release",
+      "uGlare|Glare"
+    ],
+    "carry": [
+      "uMoonX",
+      "uMoonY"
+    ],
+    "drag": "move the moon",
+    "deep": 12,
+    "again": "Another sun"
+  },
+  "passes": [
+    { "id": "charges", "shader": "buffer-charges.frag", "size": 16, "view": true },
+    { "id": "sources", "shader": "buffer-sources.frag", "size": 32, "view": true },
+    { "id": "mean", "shader": "buffer-mean.frag", "size": 8, "view": true },
+    { "id": "lines", "shader": "buffer-lines.frag", "size": 1536, "substeps": 64, "view": true },
+    { "id": "info", "shader": "buffer-info.frag", "size": 192, "view": true },
+    { "id": "arcs", "shader": "buffer-arcs.frag", "size": 768, "substeps": 13, "view": true },
+    { "id": "beads", "shader": "buffer-beads.frag", "size": 7, "view": true }
+  ],
+  "meshes": [
+    { "id": "corona", "shader": "mesh-line", "grid": [63, 1], "count": 36864 },
+    { "id": "prominences", "shader": "mesh-arc", "grid": [13, 1], "count": 36864 }
+  ],
+  "precision": "float32",
+  "poster": { "frame": 600, "seed": 1, "draws": 2, "spp": 4 },
+  "still": { "width": 4000, "height": 4000, "spp": 8 },
+  "video": { "seconds": 50, "fps": 60 },
+  "ref": { "size": 160, "draws": 2, "spp": 2, "frame": 600, "seed": 1 },
+  "notes": "A total eclipse. 256 magnetic sources under the surface and their images in a source surface at 2.5 radii give the field (Schatten et al., 1969; Altschuler and Newkirk, 1969), 36,864 field lines are traced through it, and each is hung in front of the sky as a ribbon of threads. Lines that close make the loops, lines that leave make the streamers. A seed is a sun.\n\nThe brightness of the corona follows Baumbach (1937), divided by its mean round each ring as eclipse pictures are (Morgan et al., 2006). In iron light the loops are green and the open rays red, for the two lines of iron that glow at 1.8 and 1.2 million kelvin (Habbal et al., 2010). The second line is infrared, so its red is a stand-in. What is left of the sun is integrated behind a moon with mountains, which is why the last of it is a point.\n\nSet by hand: where the sources lie, the brightness of each strand, a slight wander of the open lines, the prominences, the glare, and a totality of a few dozen seconds."
+}
